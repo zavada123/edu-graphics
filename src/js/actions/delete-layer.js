@@ -1,5 +1,6 @@
 import config from '../config.js';
 import app from './../app.js';
+import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
 import { Base_action } from './base.js';
 
 export class Delete_layer_action extends Base_action {
@@ -35,16 +36,10 @@ export class Delete_layer_action extends Base_action {
 		}
 
 		if (config.layers.length == 1 && (force == undefined || force == false)) {
-			// Only 1 layer left
-			if (config.layer.type == null) {
-				//STOP
-				throw new Error('Aborted - Will not delete last layer');
-			}
-			else {
-				// Delete it, but before that - create new empty layer
-				this.insert_layer_action = new app.Actions.Insert_layer_action();
-				this.insert_layer_action.do();
-			}
+			// EduProstir: the last layer stays, as in photo editors. miniPaint put a new empty layer in its place,
+			// and the student saw a layer «1» that could not be deleted.
+			alertify.warning('Останній шар не видаляється: на ньому малюють. Щоб почати з чистого аркуша, натисни «Почати спочатку».');
+			throw new Error('Aborted - Will not delete last layer');
 		}
 
 		if (config.layers.length > 1 && config.layer.id == id) {

@@ -82,6 +82,17 @@ body.theme-dark {
 	text-shadow: none;
 	font-size: 14px;
 }
+/* alertify paints warnings, errors and successes in pale colours under the white text: dark text on them. */
+.alertify-notifier .ajs-message.ajs-warning,
+.alertify-notifier .ajs-message.ajs-error,
+.alertify-notifier .ajs-message.ajs-success {
+	color: #1f2937;
+	border-color: transparent;
+}
+.alertify-notifier .ajs-message.ajs-warning {
+	background: #fde68a;
+	cursor: pointer;
+}
 
 /* ── The task card ─────────────────────────────────────────── */
 

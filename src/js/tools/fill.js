@@ -4,6 +4,7 @@ import Base_tools_class from './../core/base-tools.js';
 import Base_layers_class from './../core/base-layers.js';
 import Helper_class from './../libs/helpers.js';
 import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
+import { is_locked } from './../edu/lock.js';
 
 class Fill_class extends Base_tools_class {
 
@@ -64,9 +65,9 @@ class Fill_class extends Base_tools_class {
 	async fill_now(mouse) {
 		var params = this.getParams();
 
-		if (config.layer.type != 'image' && config.layer.type !== null) {
-			// EduProstir: a brush stroke, a shape or a text is active. Fill the closed area that the student sees
-			// (all visible layers) on a new layer, so the outline stays as it is.
+		if ((config.layer.type != 'image' && config.layer.type !== null) || is_locked(config.layer)) {
+			// EduProstir: a brush stroke, a shape, a text or a locked layer is active. Fill the closed area that the
+			// student sees (all visible layers) on a new layer, so the active layer stays as it is.
 			return this.fill_picture_on_new_layer(mouse, params);
 		}
 		if (config.layer.is_vector == true) {

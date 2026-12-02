@@ -73,3 +73,8 @@ body.edu-vector-page {
 		border-top: 1px solid #22262c;
 	}
 }
+
+/* The file name of SVG-Edit («untitled.svg») over the sheet: the task card and the top bar name the task. */
+#title_panel {
+	display: none !important;
+}

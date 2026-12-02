@@ -68,14 +68,16 @@ function guard(editor, ids) {
 	}
 }
 
-/** Corrected Ukrainian texts; the buttons read their titles again. */
+/** Corrected Ukrainian texts; the buttons and fields read their titles and labels again. */
 function fix_texts(editor) {
 	editor.i18next.addResourceBundle('uk', 'translation', UK_FIXES, true, true);
-	for (const node of document.querySelectorAll('[title*="."]')) {
-		if (!node.tagName.startsWith('SE-')) continue;
-		const key = node.getAttribute('title');
-		node.setAttribute('title', '');
-		node.setAttribute('title', key);
+	for (const name of ['title', 'label']) {
+		for (const node of document.querySelectorAll(`[${name}*="."]`)) {
+			if (!node.tagName.startsWith('SE-')) continue;
+			const key = node.getAttribute(name);
+			node.setAttribute(name, '');
+			node.setAttribute(name, key);
+		}
 	}
 }
 
@@ -252,6 +254,8 @@ async function start(lesson) {
 	const editor = new Editor(container);
 	editor.setConfig({
 		lang: 'uk',
+		// The grey margin around the sheet is only as big as the window: no scroll bars while the sheet fits.
+		canvas_expansion: 1,
 		imgPath: './svgedit/images',
 		// An absolute address: SVG-Edit imports the extensions from its own module, and the shape library fetches
 		// its lists from the page; a relative path breaks one of them.
@@ -283,7 +287,6 @@ async function start(lesson) {
 	// The starting picture is not the student's work: «Скасувати» does not take it away.
 	canvas.undoMgr.resetUndoStack();
 	canvas.clearSelection();
-	editor.topPanel.updateTitle(lesson.title);
 	editor.zoomChanged(window, 'canvas');
 	const topbar = mount_vector_topbar(editor, lesson, draft_key);
 	const save_draft = lesson.free ? keep_draft(draft_key, () => canvas.getSvgString()) : () => {};
