@@ -25,6 +25,7 @@ import { improve_touch } from './touch.js';
 import { translate_messages } from './messages.js';
 import { clear_draft, keep_draft, load_draft } from './autosave.js';
 import { free_switch } from './free-switch.js';
+import { png_button } from './download.js';
 import { follow_raster_history, mount_topbar, raster_history } from './topbar.js';
 import { Policy, STATES, TOOLS, LATER_HINT } from './policy.js';
 import { build_document, paint_on_canvas } from './scene.js';
@@ -133,7 +134,7 @@ export async function start() {
 			if (lesson.free) await clear_draft(draft_key);
 			window.location.reload();
 		},
-		extra: lesson.free ? [free_switch('raster')] : [],
+		extra: [...(lesson.free ? [free_switch('raster')] : []), png_button(lesson.title, picture_png)],
 	});
 	const draft = lesson.free ? await load_draft(draft_key) : null;
 	await load_start(draft);
@@ -310,15 +311,22 @@ async function images_ready(timeout = 3000) {
 	app.Layers.render();
 }
 
-/** The picture as one image, for the pixel checks. */
-function flatten() {
+/** All visible layers drawn on one canvas. */
+function flat_canvas() {
 	const canvas = document.createElement('canvas');
 	canvas.width = config.WIDTH;
 	canvas.height = config.HEIGHT;
-	const ctx = canvas.getContext('2d');
-	app.Layers.convert_layers_to_canvas(ctx, null, false);
-	return ctx.getImageData(0, 0, canvas.width, canvas.height);
+	app.Layers.convert_layers_to_canvas(canvas.getContext('2d'), null, false);
+	return canvas;
 }
+
+/** The picture as one image, for the pixel checks. */
+function flatten() {
+	return flat_canvas().getContext('2d').getImageData(0, 0, config.WIDTH, config.HEIGHT);
+}
+
+/** The picture as a PNG file, for «Зберегти» in the top bar. */
+const picture_png = () => new Promise((resolve) => flat_canvas().toBlob(resolve, 'image/png'));
 
 const panel_answers = () => (window.EduGraphics && window.EduGraphics.panel ? window.EduGraphics.panel.answers() : {});
 

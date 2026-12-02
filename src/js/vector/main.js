@@ -15,8 +15,11 @@ import { mount_panel } from '../edu/panel.js';
 import { icon, mount_topbar } from '../edu/topbar.js';
 import { clear_draft, keep_draft, load_draft } from '../edu/autosave.js';
 import { free_switch } from '../edu/free-switch.js';
+import { download, file_name } from '../edu/download.js';
 import { ALL_VECTOR_TOOLS } from './lessons.js';
 import { read_drawing } from './snapshot.js';
+import { fix_colour_dialogs, mount_eyedropper } from './eyedropper.js';
+import { apply_theme } from './theme.js';
 import { SHAPE_GROUPS, UK_FIXES } from './uk.js';
 import '../edu/edu.css';
 import './vector.css';
@@ -27,7 +30,9 @@ const asked = catalog_lesson(params.get('lesson') ?? '');
 
 /** Buttons and menu items no lesson needs: files, the SVG source, links, the editor's own settings. */
 const ALWAYS_HIDDEN = ['main_button', 'tool_source', 'tool_image', 'tool_wireframe', 'tool_make_link', 'tool_make_link_multi',
-	'tool_node_link', 'tool_link_url', 'tool_unlink_use', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export',
+	'tool_node_link', 'tool_link_url', 'tool_unlink_use',
+	// The id and the class of a shape are for web pages, not for drawing.
+	'elem_id', 'elem_class', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export',
 	// «Скасувати» and «Повторити» are in the top bar of the trainer (edu/topbar.js), as in the raster editor.
 	'tool_undo', 'tool_redo'];
 
@@ -68,14 +73,25 @@ function guard(editor, ids) {
 	}
 }
 
-/** Corrected Ukrainian texts; the buttons read their titles again. */
+/** Groups of the top panel that have only hidden buttons (and separators) are hidden too: no lone separators. */
+function hide_empty_groups(ids) {
+	const hidden = new Set(ids);
+	for (const group of document.querySelectorAll('#tools_top > div')) {
+		const parts = [...group.children].filter((c) => !c.classList.contains('tool_sep'));
+		if (parts.length > 0 && parts.every((c) => hidden.has(c.id))) group.classList.add('edu-empty');
+	}
+}
+
+/** Corrected Ukrainian texts; the buttons and fields read their titles and labels again. */
 function fix_texts(editor) {
 	editor.i18next.addResourceBundle('uk', 'translation', UK_FIXES, true, true);
-	for (const node of document.querySelectorAll('[title*="."]')) {
-		if (!node.tagName.startsWith('SE-')) continue;
-		const key = node.getAttribute('title');
-		node.setAttribute('title', '');
-		node.setAttribute('title', key);
+	for (const name of ['title', 'label']) {
+		for (const node of document.querySelectorAll(`[${name}*="."]`)) {
+			if (!node.tagName.startsWith('SE-')) continue;
+			const key = node.getAttribute(name);
+			node.setAttribute(name, '');
+			node.setAttribute(name, key);
+		}
 	}
 }
 
@@ -83,11 +99,14 @@ const SHAPELIB_POLL_MS = 200;
 const SHAPELIB_WAIT_MS = 20000;
 
 /**
- * The shape library lists its groups by file names (basic, animal…) in white on a light grey: Ukrainian names in
- * dark text instead. The list is inside the shadow root of the button and is drawn again when it opens.
+ * The shape library lists its groups by file names (basic, animal…) on a light grey: Ukrainian names on the dark
+ * panels of the editor instead. The list is inside the shadow root of the button and is drawn again when it opens.
  */
 function fix_shape_library() {
-	const css = '.menu-item { color: #1f2937 !important; white-space: nowrap; } .menu-item.pressed { color: #fff !important; background: #2563eb !important; }';
+	const css = '.menu-item { color: var(--edu-ui-text) !important; background: var(--edu-ui-panel) !important; border-color: var(--edu-ui-line) !important; white-space: nowrap; }'
+		+ ' .menu-item:hover { background: var(--edu-ui-hover) !important; }'
+		+ ' .menu-item.pressed { color: #fff !important; background: var(--edu-ui-accent) !important; }'
+		+ ' .image-lib { background: var(--edu-ui-panel) !important; border: 1px solid var(--edu-ui-line); border-radius: 6px 0 0 6px; }';
 	const fix = (root) => {
 		if (!root.querySelector('style[data-edu]')) {
 			const style = document.createElement('style');
@@ -161,17 +180,6 @@ function follow_changes(callback) {
 	}).observe(canvas_root(), { subtree: true, childList: true, attributes: true, characterData: true });
 }
 
-const download = (blob, name) => {
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = name;
-	document.body.append(a);
-	a.click();
-	a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
 /** The drawing as a PNG picture of its own size. */
 async function png_of(svg, width, height) {
 	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -189,7 +197,16 @@ async function png_of(svg, width, height) {
 	}
 }
 
-/** «Зберегти» of free drawing: the drawing as an SVG file (vector) or a PNG picture. */
+/** The student's own drawing: the SVG of the canvas without the sample picture of the lesson («Зразок»). */
+function own_drawing(svg) {
+	const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+	for (const title of doc.querySelectorAll('image > title')) {
+		if (title.textContent === 'Зразок') title.parentElement.remove();
+	}
+	return new XMLSerializer().serializeToString(doc);
+}
+
+/** «Зберегти» of every lesson: the drawing as an SVG file (vector) or a PNG picture. */
 function save_menu(editor, lesson) {
 	const wrap = document.createElement('div');
 	wrap.className = 'edu-top-menu';
@@ -213,15 +230,15 @@ function save_menu(editor, lesson) {
 		const format = e.target.closest('[data-format]')?.dataset.format;
 		if (!format) return;
 		show(false);
-		const svg = editor.svgCanvas.getSvgString();
-		const name = 'малюнок';
-		if (format === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), name + '.svg');
-		else download(await png_of(svg, lesson.start.width, lesson.start.height), name + '.png');
+		const svg = own_drawing(editor.svgCanvas.getSvgString());
+		const { w, h } = editor.svgCanvas.getResolution();
+		if (format === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), file_name(lesson.title, 'svg'));
+		else download(await png_of(svg, w, h), file_name(lesson.title, 'png'));
 	});
 	return wrap;
 }
 
-/** The top bar of the trainer above the editor: undo, redo, start again, full screen (and in free drawing: raster or vector, save). */
+/** The top bar of the trainer above the editor: save, undo, redo, start again, full screen (and in free drawing: raster or vector). */
 function mount_vector_topbar(editor, lesson, draft_key) {
 	const canvas = editor.svgCanvas;
 	const press = (id) => async () => document.getElementById(id)?.click();
@@ -236,7 +253,7 @@ function mount_vector_topbar(editor, lesson, draft_key) {
 			if (lesson.free) await clear_draft(draft_key);
 			window.location.reload();
 		},
-		extra: lesson.free ? [free_switch('vector'), save_menu(editor, lesson)] : [],
+		extra: [...(lesson.free ? [free_switch('vector')] : []), save_menu(editor, lesson)],
 	});
 }
 
@@ -252,6 +269,8 @@ async function start(lesson) {
 	const editor = new Editor(container);
 	editor.setConfig({
 		lang: 'uk',
+		// The grey margin around the sheet is only as big as the window: no scroll bars while the sheet fits.
+		canvas_expansion: 1,
 		imgPath: './svgedit/images',
 		// An absolute address: SVG-Edit imports the extensions from its own module, and the shape library fetches
 		// its lists from the page; a relative path breaks one of them.
@@ -270,10 +289,14 @@ async function start(lesson) {
 	editor.init();
 	await ready(editor);
 	guard(editor, hidden_ids(lesson));
+	hide_empty_groups(hidden_ids(lesson));
 	fix_texts(editor);
 	group_keys(editor);
 	keep_multi_panel(editor);
 	fix_shape_library();
+	fix_colour_dialogs();
+	mount_eyedropper(editor);
+	apply_theme();
 
 	const canvas = editor.svgCanvas;
 	// Free drawing is kept in this browser (edu/autosave.js); a lesson with a task starts from its picture.
@@ -283,7 +306,6 @@ async function start(lesson) {
 	// The starting picture is not the student's work: «Скасувати» does not take it away.
 	canvas.undoMgr.resetUndoStack();
 	canvas.clearSelection();
-	editor.topPanel.updateTitle(lesson.title);
 	editor.zoomChanged(window, 'canvas');
 	const topbar = mount_vector_topbar(editor, lesson, draft_key);
 	const save_draft = lesson.free ? keep_draft(draft_key, () => canvas.getSvgString()) : () => {};

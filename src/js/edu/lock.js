@@ -1,7 +1,8 @@
 /**
  * EduProstir: a locked layer, as the lock of a layer in common photo editors. A locked layer cannot be drawn on,
  * erased, filled, moved, transformed, filtered, cleared, merged or deleted. It can still be hidden, shown,
- * renamed, put higher or lower in the list, and the student can draw on a new layer above it.
+ * renamed, put higher or lower in the list, and the student can draw on a new layer above it. A fill on a locked
+ * layer goes to a new layer, and a click on the message takes the lock off.
  *
  * Two guards: the canvas does not start a change of a locked layer (so nothing is drawn and then taken back),
  * and every change of the history (State.do_action) that touches a locked layer is refused (menu, keys, panels).
@@ -14,28 +15,38 @@ const PIXEL_TOOLS = ['erase', 'magic_erase', 'blur', 'sharpen', 'desaturate', 'c
 /** Layer settings that a lock does not cover. */
 const FREE_SETTINGS = ['visible', 'name', 'order', 'locked'];
 const NOTICE_MS = 2500;
+/** The message stays this long (seconds): the student may want to click it. */
+const NOTICE_WAIT_S = 6;
 
 let last_notice = 0;
+/** Takes the lock off a layer (set by guard_locked_actions). */
+let unlock = () => {};
 
 export const is_locked = (layer) => Boolean(layer && layer.locked);
 
-/** One message at a time: a drag over a locked layer must not stack messages. */
+/**
+ * One message at a time: a drag over a locked layer must not stack messages. A lock is easy to put on by chance
+ * (a tap next to the eye in «Шари»), so a click on the message takes it off.
+ */
 export function notify_locked(layer) {
 	const now = Date.now();
 	if (now - last_notice < NOTICE_MS) return;
 	last_notice = now;
 	const name = layer && layer.name ? `«${layer.name}» ` : '';
-	alertify.warning(`🔒 Шар ${name}заблоковано. Зніми замок у панелі «Шари» або створи новий шар (+).`, 4);
+	alertify.warning(`🔒 Шар ${name}заблоковано. Натисни на це повідомлення, щоб зняти замок, або створи новий шар (+).`, NOTICE_WAIT_S, (clicked) => {
+		if (clicked && is_locked(layer)) unlock(layer);
+	});
 }
 
 /**
  * True when a press of this tool on the canvas would change the active layer itself.
- * Brush, shapes and text draw on a new layer unless the active layer is of their own kind.
+ * Brush, shapes and text draw on a new layer unless the active layer is of their own kind; so does the fill.
  */
 export function tool_changes_layer(tool_name, layer) {
 	if (!layer) return false;
 	if (PIXEL_TOOLS.includes(tool_name)) return true;
-	if (tool_name === 'fill') return layer.type === 'image' || layer.type === null;
+	// The fill of a locked layer goes to a new layer (tools/fill.js).
+	if (tool_name === 'fill') return false;
 	return layer.type === tool_name;
 }
 
@@ -60,6 +71,7 @@ export function guard_locked_actions(state, config, actions) {
 		return [layer_of(action)];
 	};
 	const do_action = state.do_action.bind(state);
+	unlock = (layer) => do_action(new actions.Update_layer_action(layer.id, { locked: false }));
 	state.do_action = async (action, options) => {
 		const locked = touched(action).find(is_locked);
 		if (locked) {

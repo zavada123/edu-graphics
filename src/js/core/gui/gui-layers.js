@@ -202,7 +202,10 @@ class GUI_layers_class {
 					html += '	<button class="arrow_down" data-id="' + value.id + '" ></button>';
 				}
 				html += '	<button type="button" class="layer_name" id="layer_name" data-id="' + value.id + '" title="Вибрати шар. Двічі клацни, щоб перейменувати">' + layer_title + '</button>';
-				html += '	<button type="button" class="edu-layer-icon edu-layer-delete" id="delete" data-id="' + value.id + '" title="Видалити шар"' + (value.locked ? ' disabled' : '') + '>' + ICON.trash + '</button>';
+				// EduProstir: as in photo editors, the last layer stays (miniPaint put an empty layer in its place).
+				var only_layer = config.layers.length === 1;
+				var delete_title = only_layer ? 'Останній шар не видаляється: на ньому малюють' : value.locked ? 'Заблокований шар не можна видалити' : 'Видалити шар';
+				html += '	<button type="button" class="edu-layer-icon edu-layer-delete" id="delete" data-id="' + value.id + '" title="' + delete_title + '"' + (value.locked || only_layer ? ' disabled' : '') + '>' + ICON.trash + '</button>';
 				html += '</div>';
 
 				//show filters
