@@ -52,8 +52,8 @@ const blank = (layer_name) => drawing([
 const SAMPLE = { x: 16, y: 16, w: 200, h: 230 };
 
 /**
- * A white sheet with a sample picture to copy. The sample is an `<image>` on the background layer, so no
- * check takes its shapes for the student's shapes.
+ * A sheet with a sample picture to copy. The sample is an `<image>` on the background layer, so no check takes
+ * its shapes for the student's shapes. The sheet has no white rectangle: a white shape is the student's own.
  */
 const with_sample = (layer_name, sample_svg) => {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="230" viewBox="0 0 200 230">`
@@ -63,7 +63,6 @@ const with_sample = (layer_name, sample_svg) => {
 	const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
 	return drawing([
 		{ name: 'Тло', shapes: [
-			named('rect', 'Тло', { x: 0, y: 0, width: W, height: H, fill: '#ffffff' }),
 			named('image', 'Зразок', { x: SAMPLE.x, y: SAMPLE.y, width: SAMPLE.w, height: SAMPLE.h, 'xlink:href': href }),
 		] },
 		{ name: layer_name, shapes: [] },
@@ -73,9 +72,10 @@ const with_sample = (layer_name, sample_svg) => {
 const ANDROID_GREEN = '#3ddc84';
 const ANDROID_SAMPLE = [
 	`<g stroke="${ANDROID_GREEN}" stroke-width="5" stroke-linecap="round"><line x1="76" y1="40" x2="64" y2="20"/><line x1="124" y1="40" x2="136" y2="20"/></g>`,
-	`<g fill="${ANDROID_GREEN}"><path d="M 52,82 A 48,48 0 0 1 148,82 Z"/><rect x="52" y="88" width="96" height="78" rx="10"/>`,
-	'<rect x="30" y="92" width="17" height="56" rx="8"/><rect x="153" y="92" width="17" height="56" rx="8"/>',
-	'<rect x="72" y="160" width="17" height="38" rx="8"/><rect x="111" y="160" width="17" height="38" rx="8"/></g>',
+	`<g fill="${ANDROID_GREEN}"><path d="M 52,82 A 48,48 0 0 1 148,82 Z"/>`,
+	'<rect x="74" y="150" width="18" height="46" rx="9"/><rect x="108" y="150" width="18" height="46" rx="9"/>',
+	'<path d="M 52,88 H 148 V 156 A 10,10 0 0 1 138,166 H 62 A 10,10 0 0 1 52,156 Z"/>',
+	'<rect x="30" y="92" width="17" height="56" rx="8"/><rect x="153" y="92" width="17" height="56" rx="8"/></g>',
 	'<circle cx="80" cy="62" r="6" fill="#fff"/><circle cx="120" cy="62" r="6" fill="#fff"/>',
 ].join('');
 
@@ -223,8 +223,10 @@ export const vector_lessons = [
 		task: [
 			'Зелений робот Android є на мільярдах телефонів. Google дозволяє його малювати і змінювати. Зразок ліворуч, малюй праворуч від нього, більшим.',
 			'**Голова:** намалюй велике [green]зелене[/green] коло (**Еліпс / коло**, утримуй [k]Shift[/k]). Колір обери в палітрі внизу.',
-			'**Тулуб:** намалюй [green]зелений[/green] прямокутник поверх нижньої половини кола. Голова стане півколом.',
-			'**Руки й ноги:** ще чотири вузькі [green]зелені[/green] прямокутники. Заокругли кути полем **Радіус кута** на верхній панелі.',
+			'**Півколо:** намалюй **білий** прямокутник, ширший за коло, і закрий ним нижню половину кола. Від кола лишиться півколо-голова.',
+			'**Тулуб:** [green]зелений[/green] прямокутник під головою, трохи нижче її рівного краю: між головою і тулубом лишається біла щілина.',
+			'**Руки:** два вузькі [green]зелені[/green] прямокутники з боків, теж з щілиною. Заокругли кути полем **Радіус кута** на верхній панелі.',
+			'**Ноги:** два короткі [green]зелені[/green] прямокутники з круглими кутами під тулубом. Поклади їх так, щоб верх заходив за тулуб, і натисни **На задній план** ([k]Ctrl+Shift+[[/k]): ноги виростуть просто з тулуба.',
 			'**Очі:** два маленькі білі кола на голові. **Антени:** дві лінії (**Лінія**). Колір лінії обирай клацанням по палітрі з [k]Shift[/k], товщину — у полі товщини контуру внизу.',
 			'Виділи все ([k]Ctrl+A[/k]) і згрупуй ([k]Ctrl+G[/k]).',
 			'Робот Android відтворено або змінено з роботи, створеної і поширеної Google, за умовами ліцензії Creative Commons Attribution 3.0.',
@@ -233,12 +235,13 @@ export const vector_lessons = [
 		start: { width: W, height: H, svg: with_sample('Android', ANDROID_SAMPLE) },
 		checks: [
 			{ type: 'layers', match: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Є [green]зелена[/green] голова-коло', hint: 'Вибери **Еліпс / коло**, клацни [green]зелений[/green] у палітрі і намалюй коло не менше 80 пікселів, утримуючи [k]Shift[/k].' },
-			{ type: 'in_front', match: { type: 'rectangle', fill: 'green', min_size: 100 }, behind: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Великий тулуб лежить поверх голови', hint: 'Намалюй [green]зелений[/green] прямокутник (не менше 100 пікселів у кожен бік) після кола: новий об\'єкт лягає зверху і ховає низ голови.' },
+			{ type: 'in_front', match: { type: 'rectangle', fill: 'white' }, behind: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Голова — півколо', hint: 'Намалюй **білий** прямокутник після кола і закрий ним нижню половину кола.' },
+			{ type: 'above', match: { type: 'ellipse', fill: 'green', min_size: 80 }, edge: 'center_y', over: { type: 'rectangle', fill: 'green', min_size: 100 }, tolerance: -4, text: 'Голова окремо від тулуба', hint: 'Тулуб — [green]зелений[/green] прямокутник не менше 100 пікселів у кожен бік. Посунь його трохи нижче рівного краю голови, щоб між ними була біла щілина.' },
 			{ type: 'layers', match: { type: 'rectangle', fill: 'green' }, min: 5, text: 'Є дві руки і дві ноги', hint: 'Потрібно 5 [green]зелених[/green] прямокутників: тулуб, дві руки і дві ноги.' },
 			{ type: 'in_front', match: { type: 'ellipse', fill: 'white' }, behind: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Білі очі на голові', hint: 'Намалюй два маленькі **білі** кола на голові. Якщо їх не видно, вибери око і натисни **На передній план** ([k]Ctrl+Shift+][/k]).' },
 			{ type: 'layers', match: { type: 'ellipse', fill: 'white' }, min: 2, text: 'Очей два', hint: 'Скопіюй перше око ([k]Ctrl+C[/k], [k]Ctrl+V[/k]) і постав копію поруч.' },
 			{ type: 'layers', match: { type: 'line', stroke: 'green', min_stroke: 4 }, min: 2, text: 'Дві [green]зелені[/green] товсті антени', hint: 'Вибери **Лінія**, з [k]Shift[/k] клацни [green]зелений[/green] у палітрі (колір лінії) і постав товщину 4 або більше. Намалюй дві антени над головою.' },
-			{ type: 'group', members: {}, min: 10, text: 'Робот — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
+			{ type: 'group', members: {}, min: 11, text: 'Робот — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
 		],
 	},
 	{

@@ -188,11 +188,12 @@ function evaluate(check, snapshot) {
 			return Math.min(...front.map((l) => l.index)) > Math.max(...back.map((l) => l.index));
 		}
 		case 'above': {
-			// Every `match` layer is higher on the canvas than every `over` layer.
+			// Every `match` layer is higher on the canvas than every `over` layer: its bottom (or `edge`) is above
+			// their top. A negative tolerance asks for a gap.
 			const top = find(snapshot, check.match);
 			const below = find(snapshot, check.over);
 			if (top.length === 0 || below.length === 0) return false;
-			const lowest = Math.max(...top.map((l) => edge_of(box_of(l), 'bottom')));
+			const lowest = Math.max(...top.map((l) => edge_of(box_of(l), check.edge ?? 'bottom')));
 			const highest = Math.min(...below.map((l) => edge_of(box_of(l), 'top')));
 			return lowest <= highest + (check.tolerance ?? 0);
 		}
