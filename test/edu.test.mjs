@@ -67,6 +67,9 @@ test('layer match by type, colour families, stroke and text', () => {
 	assert.ok(!layer_matches(l, { min_stroke: 6 }));
 	assert.ok(!layer_matches(l, { fill: 'none' }));
 	assert.ok(!layer_matches(l, { min_size: 60 }));
+	assert.ok(layer_matches(l, { paint: 'green' }), 'paint: the fill');
+	assert.ok(layer_matches(l, { paint: 'red' }), 'paint: the outline');
+	assert.ok(!layer_matches(l, { paint: 'blue' }));
 	const [hidden] = plain_layers([shape({ visible: false })]);
 	assert.ok(!layer_matches(hidden, {}));
 });
