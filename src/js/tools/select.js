@@ -1,4 +1,5 @@
 import app from './../app.js';
+import { is_locked, notify_locked } from './../edu/lock.js';
 import config from './../config.js';
 import Base_tools_class from './../core/base-tools.js';
 import Base_layers_class from './../core/base-layers.js';
@@ -86,7 +87,7 @@ class Select_tool_class extends Base_tools_class {
 				this.move(-1, 0, event);
 			}
 			if (k == "Delete") {
-				if (config.TOOL.name == this.name) {
+				if (config.TOOL.name == this.name && !is_locked(config.layer)) {
 					app.State.do_action(
 						new app.Actions.Delete_layer_action(config.layer.id)
 					);
@@ -168,6 +169,15 @@ class Select_tool_class extends Base_tools_class {
 		else {
 			this.moving = true;
 			await this.auto_select_object(e);
+		}
+		if (is_locked(config.layer)) {
+			// A locked layer stays where it is (edu/lock.js).
+			this.moving = false;
+			this.resizing = false;
+			notify_locked(config.layer);
+			return;
+		}
+		if (this.moving) {
 			this.Base_selection.find_settings().keep_ratio = config.layer.type === 'image';
 			this.saved = false;
 		}
@@ -505,6 +515,10 @@ class Select_tool_class extends Base_tools_class {
 	}
 
 	move(direction_x, direction_y, event) {
+		if (is_locked(config.layer)) {
+			notify_locked(config.layer);
+			return;
+		}
 		if (!this.keyboard_move_start_position) {
 			this.keyboard_move_start_position = {
 				x: config.layer.x,
@@ -532,6 +546,8 @@ class Select_tool_class extends Base_tools_class {
 		//render main canvas
 		for (var i = 0; i < layers_sorted.length; i++) {
 			var value = layers_sorted[i];
+			if (value.visible === false)
+				continue;
 			var canvas = this.Base_layers.convert_layer_to_canvas(value.id, null, false);
 
 			if (this.check_hit_region(e, canvas.getContext("2d"), value) == true) {

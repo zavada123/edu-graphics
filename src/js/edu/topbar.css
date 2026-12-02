@@ -1,0 +1,169 @@
+/* EduProstir: buttons at the right end of the top bar (topbar.js), as in the slides and documents trainers. */
+
+.edu-topbar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+	margin-left: auto;
+	padding: 0 8px;
+}
+.edu-top-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px;
+	font: inherit;
+	font-size: 13px;
+	color: var(--text-color, #eef0f3);
+	white-space: nowrap;
+	background: var(--button-background-color, #353b44);
+	border: 1px solid var(--border-color, #4b5563);
+	border-radius: 8px;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+.edu-top-btn:hover:not(:disabled) {
+	background: var(--button-background-color-hover, #4b5563);
+}
+.edu-top-btn:disabled {
+	visibility: visible;
+	opacity: 0.4;
+	cursor: default;
+}
+.edu-top-btn:focus-visible {
+	outline: 2px solid #93c5fd;
+	outline-offset: 2px;
+}
+.edu-top-btn[aria-pressed="true"] {
+	color: #fff;
+	background: var(--edu-accent, #2563eb);
+	border-color: var(--edu-accent, #2563eb);
+}
+.edu-top-sep {
+	width: 1px;
+	height: 22px;
+	margin: 0 4px;
+	background: var(--border-color, #4b5563);
+}
+
+/* «Почати спочатку?»: a small question under the button. */
+.edu-top-reset {
+	position: relative;
+}
+.edu-confirm {
+	position: fixed;
+	z-index: 1000;
+	width: 240px;
+	margin-top: 6px;
+	padding: 10px 12px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--text-color, #eef0f3);
+	background: #1f2937;
+	border: 1px solid #4b5563;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+	transform: translateX(-60%);
+}
+.edu-confirm[hidden] {
+	display: none;
+}
+.edu-confirm p {
+	margin: 0 0 8px;
+}
+.edu-confirm-actions {
+	display: flex;
+	gap: 6px;
+}
+.edu-confirm-actions button {
+	padding: 5px 10px;
+	font: inherit;
+	font-weight: 600;
+	color: var(--text-color, #eef0f3);
+	background: var(--button-background-color, #353b44);
+	border: 1px solid var(--border-color, #4b5563);
+	border-radius: 6px;
+	cursor: pointer;
+}
+.edu-confirm-actions .edu-confirm-yes {
+	color: #fff;
+	background: #dc2626;
+	border-color: #dc2626;
+}
+
+/* The undo button of the phone layout of miniPaint: the top bar has its own. */
+#undo_button {
+	display: none !important;
+}
+
+/* Narrow windows: icons only, the names stay in the tooltips. */
+@media screen and (max-width: 1100px) {
+	.edu-topbar .edu-top-label {
+		display: none;
+	}
+	.edu-top-btn {
+		padding: 0 8px;
+	}
+}
+
+.edu-top-extra {
+	display: contents;
+}
+
+/* A small menu under a button of the top bar («Зберегти»). */
+.edu-top-menu {
+	position: relative;
+}
+.edu-top-menu-list {
+	position: absolute;
+	right: 0;
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	min-width: 190px;
+	margin-top: 6px;
+	padding: 4px;
+	background: #1f2937;
+	border: 1px solid #4b5563;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.edu-top-menu-list[hidden] {
+	display: none;
+}
+.edu-top-menu-list button {
+	padding: 7px 10px;
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+	color: var(--text-color, #eef0f3);
+	background: transparent;
+	border: 0;
+	border-radius: 6px;
+	cursor: pointer;
+}
+.edu-top-menu-list button:hover {
+	background: var(--edu-accent, #2563eb);
+}
+
+/* Raster or vector drawing (free drawing only). */
+.edu-top-switch {
+	display: inline-flex;
+	padding: 2px;
+	background: var(--input-background-color, #1d2126);
+	border: 1px solid var(--border-color, #4b5563);
+	border-radius: 8px;
+}
+.edu-top-switch a {
+	padding: 5px 10px;
+	font-size: 13px;
+	color: var(--text-color, #eef0f3);
+	text-decoration: none;
+	border-radius: 6px;
+}
+.edu-top-switch a[aria-current="page"] {
+	color: #fff;
+	background: var(--edu-accent, #2563eb);
+}

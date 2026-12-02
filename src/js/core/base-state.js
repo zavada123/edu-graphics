@@ -15,6 +15,9 @@ var instance = null;
 /**
  * Undo state class. Supports multiple levels undo.
  */
+/** Actions that change only what is picked, not the picture (see do_action). */
+const VIEW_ACTIONS = ['activate_tool', 'select_layer', 'select_next_layer', 'select_previous_layer'];
+
 class Base_state_class {
 
 	constructor() {
@@ -64,6 +67,11 @@ class Base_state_class {
 		} catch (error) {
 			// Action aborted. This is usually expected behavior as actions throw errors if they shouldn't run.
 			return { status: 'aborted', reason: error };
+		}
+		// EduProstir: picking a tool or a layer does not change the picture, so it is not a step of the history:
+		// «Скасувати» takes back the last change of the picture, as in common photo editors.
+		if (VIEW_ACTIONS.includes(action.action_id)) {
+			return { status: 'completed' };
 		}
 		// Remove all redo actions from history
 		if (this.action_history_index < this.action_history.length) {

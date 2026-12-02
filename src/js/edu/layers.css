@@ -1,0 +1,108 @@
+/* EduProstir: the «Шари» panel (core/gui/gui-layers.js) near the top of the side bar, with icons and a lock. */
+
+.sidebar_right .block.layers {
+	flex: none;
+}
+.sidebar_right .block.layers .content {
+	padding: 6px 6px 8px;
+}
+
+.edu-layers-bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.edu-layers-gap {
+	flex: 1;
+}
+.edu-layer-btn,
+.layers_list .edu-layer-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 0;
+	color: var(--text-color);
+	background: var(--button-background-color);
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+	box-shadow: none;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+.edu-layer-btn {
+	width: 32px;
+	height: 30px;
+}
+.edu-layer-btn#insert_layer {
+	color: #fff;
+	background: var(--edu-accent);
+	border-color: var(--edu-accent);
+}
+.edu-layer-btn:hover,
+.layers_list .edu-layer-icon:hover {
+	background: var(--button-background-color-hover);
+}
+.edu-layer-btn:focus-visible,
+.layers_list .edu-layer-icon:focus-visible,
+.layers_list .layer_name:focus-visible {
+	outline: 2px solid #93c5fd;
+	outline-offset: 1px;
+}
+
+/* At most about six layers are seen at once; a longer list scrolls inside the panel. */
+.block.layers .layers_list {
+	max-height: 210px;
+	margin-top: 6px;
+	overflow-y: auto;
+}
+.layers_list .item {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	margin-bottom: 3px;
+}
+.layers_list .edu-layer-icon {
+	width: 28px;
+	height: 28px;
+	background: transparent;
+	border-color: transparent;
+}
+.layers_list .item.is-hidden .edu-layer-icon#visibility {
+	opacity: 0.45;
+}
+.layers_list .edu-layer-lock[aria-pressed="false"] {
+	opacity: 0.4;
+}
+.layers_list .edu-layer-lock[aria-pressed="true"] {
+	color: #fcd34d;
+}
+.layers_list .edu-layer-delete {
+	color: #f87171;
+}
+.layers_list .edu-layer-delete:disabled {
+	visibility: hidden;
+}
+.layers_list .layer_name {
+	flex: 1;
+	min-width: 0;
+	width: auto;
+	height: 28px;
+	padding: 0 8px;
+	font-size: 13px;
+	line-height: 26px;
+	text-overflow: ellipsis;
+	border-radius: 6px;
+}
+.layers_list .item.is-hidden .layer_name {
+	opacity: 0.55;
+	font-style: italic;
+}
+.layers_list .item.shorter .layer_name {
+	width: auto;
+}
+.layers_list .arrow_down {
+	float: none;
+	flex-shrink: 0;
+}

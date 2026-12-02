@@ -11,7 +11,7 @@ import { Policy, SHAPES, STATES, TOOLS } from '../src/js/edu/policy.js';
 import { build_document } from '../src/js/edu/scene.js';
 import { paint_of, plain_layers } from '../src/js/edu/snapshot.js';
 import { catalog, next_of, page_of } from '../src/js/edu/catalog.js';
-import { vector_lessons, VECTOR_TOOLS } from '../src/js/vector/lessons.js';
+import { vector_lessons, ALL_VECTOR_TOOLS } from '../src/js/vector/lessons.js';
 import { layers_of, paint_ref, path_info } from '../src/js/vector/svg.js';
 
 // ── Colours ─────────────────────────────────────────────────────────
@@ -410,8 +410,8 @@ test('a group check counts the shapes inside, at any depth', () => {
 test('vector lessons are complete and the start is not solved', () => {
 	for (const l of vector_lessons) {
 		assert.equal(l.editor, 'vector', l.id);
-		assert.ok(l.title && l.task.length > 0 && l.checks.length > 0, l.id);
-		for (const t of l.manifest.tools ?? []) assert.ok(VECTOR_TOOLS.includes(t), `${l.id}: unknown tool ${t}`);
+		assert.ok(l.title && l.task.length > 0 && (l.free || l.checks.length > 0), l.id);
+		for (const t of l.manifest.tools ?? []) assert.ok(ALL_VECTOR_TOOLS.includes(t), `${l.id}: unknown tool ${t}`);
 		for (const c of l.checks) {
 			assert.ok([...CHECK_TYPES, 'group'].includes(c.type), `${l.id}: ${c.type}`);
 			assert.ok(c.text && c.hint, `${l.id}: text and hint`);
@@ -426,7 +426,8 @@ test('the catalog: both editors by passport, free drawing last, the page of each
 	assert.equal(catalog.length, lessons.length + vector_lessons.length);
 	const passports = catalog.filter((l) => !l.free).map((l) => l.passport);
 	assert.deepEqual(passports, [...passports].sort(), 'grouped by passport in textbook order');
-	assert.equal(catalog[catalog.length - 1].id, 'free');
+	assert.deepEqual(catalog.slice(-2).map((l) => l.id), ['free', 'free-vector'], 'free drawing of both editors last');
+	assert.equal(page_of(catalog.find((l) => l.id === 'free-vector')), 'vector.html');
 	assert.equal(page_of(catalog.find((l) => l.id === 'inf6-11-snowman')), 'vector.html');
 	assert.equal(page_of(catalog.find((l) => l.id === 'inf6-09-flowerbed')), 'index.html');
 	assert.equal(next_of(catalog.find((l) => l.id === 'inf6-10-rainbow')).id, 'inf6-10-ball', 'the raster lessons lead into the vector ones');

@@ -1,0 +1,23 @@
+/* EduProstir: the browser does not scroll or zoom the page under the picture (edu/touch.js). */
+#main_wrapper,
+#canvas_wrapper,
+#canvas_minipaint {
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* Bigger buttons of the tool bar for a finger. */
+@media (pointer: coarse) {
+	.sidebar_left {
+		width: 46px;
+	}
+	.sidebar_left .item {
+		width: 38px;
+		height: 34px;
+	}
+	.sidebar_left .item:after {
+		background-size: 22px 22px;
+	}
+}

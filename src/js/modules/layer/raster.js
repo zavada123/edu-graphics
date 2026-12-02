@@ -17,15 +17,17 @@ class Layer_raster_class {
 		//show
 		var params = {
 			type: 'image',
-			name: config.layer.name + ' + raster',
+			name: config.layer.name,
 			data: canvas.toDataURL("image/png"),
 			x: parseInt(canvas.dataset.x),
 			y: parseInt(canvas.dataset.y),
 			width: canvas.width,
 			height: canvas.height,
 			opacity: current_layer.opacity,
+			order: current_layer.order,
+			locked: current_layer.locked,
 		};
-		app.State.do_action(
+		return app.State.do_action(
 			new app.Actions.Bundle_action('convert_to_raster', 'Convert to Raster', [
 				new app.Actions.Insert_layer_action(params, false),
 				new app.Actions.Delete_layer_action(current_id)

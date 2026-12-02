@@ -20,10 +20,32 @@ body.edu-vector-page {
 	background: #3b4049;
 }
 
-.edu-vector {
+body.edu-vector-page {
 	display: flex;
+	flex-direction: column;
 	height: 100vh;
 	height: 100dvh;
+}
+.edu-vector-top {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	min-height: 44px;
+	padding-left: 12px;
+	background: #22262c;
+	border-bottom: 1px solid #1b1e23;
+}
+.edu-vector-name {
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.edu-vector {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
 }
 .edu-vector #container {
 	flex: 1 1 auto;

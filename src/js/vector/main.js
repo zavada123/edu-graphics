@@ -12,9 +12,12 @@
 import { all_met, run_checks } from '../edu/checks.js';
 import { catalog, catalog_lesson, next_of, page_of } from '../edu/catalog.js';
 import { mount_panel } from '../edu/panel.js';
-import { VECTOR_TOOLS } from './lessons.js';
+import { icon, mount_topbar } from '../edu/topbar.js';
+import { clear_draft, keep_draft, load_draft } from '../edu/autosave.js';
+import { free_switch } from '../edu/free-switch.js';
+import { ALL_VECTOR_TOOLS } from './lessons.js';
 import { read_drawing } from './snapshot.js';
-import { UK_FIXES } from './uk.js';
+import { SHAPE_GROUPS, UK_FIXES } from './uk.js';
 import '../edu/edu.css';
 import './vector.css';
 
@@ -24,16 +27,18 @@ const asked = catalog_lesson(params.get('lesson') ?? '');
 
 /** Buttons and menu items no lesson needs: files, the SVG source, links, the editor's own settings. */
 const ALWAYS_HIDDEN = ['main_button', 'tool_source', 'tool_image', 'tool_wireframe', 'tool_make_link', 'tool_make_link_multi',
-	'tool_node_link', 'tool_link_url', 'tool_unlink_use', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export'];
+	'tool_node_link', 'tool_link_url', 'tool_unlink_use', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export',
+	// «Скасувати» and «Повторити» are in the top bar of the trainer (edu/topbar.js), as in the raster editor.
+	'tool_undo', 'tool_redo'];
 
 /** Buttons of the left bar that open a row of tools: hidden when no tool of the row is open. */
-const FLYOUTS = { tools_rect: ['rect', 'square', 'fhrect'], tools_ellipse: ['ellipse', 'circle', 'fhellipse'] };
+const FLYOUTS = { tools_rect: ['rect', 'square', 'fhrect'], tools_ellipse: ['ellipse', 'circle', 'fhellipse'], tools_polygon: ['star', 'polygon'] };
 
 /** The ids of the buttons this lesson hides. */
 function hidden_ids(lesson) {
 	const open = new Set(['select', 'zoom', ...(lesson.manifest.tools ?? [])]);
 	const flyouts = Object.entries(FLYOUTS).filter(([, tools]) => !tools.some((t) => open.has(t))).map(([id]) => id);
-	return [...ALWAYS_HIDDEN, ...flyouts, ...VECTOR_TOOLS.filter((t) => !open.has(t)).map((t) => 'tool_' + t)];
+	return [...ALWAYS_HIDDEN, ...flyouts, ...ALL_VECTOR_TOOLS.filter((t) => !open.has(t)).map((t) => 'tool_' + t)];
 }
 
 /** Hidden buttons stay hidden and their keys do nothing (SVG-Edit listens for them on the document). */
@@ -74,6 +79,42 @@ function fix_texts(editor) {
 	}
 }
 
+const SHAPELIB_POLL_MS = 200;
+const SHAPELIB_WAIT_MS = 20000;
+
+/**
+ * The shape library lists its groups by file names (basic, animal…) in white on a light grey: Ukrainian names in
+ * dark text instead. The list is inside the shadow root of the button and is drawn again when it opens.
+ */
+function fix_shape_library() {
+	const css = '.menu-item { color: #1f2937 !important; white-space: nowrap; } .menu-item.pressed { color: #fff !important; background: #2563eb !important; }';
+	const fix = (root) => {
+		if (!root.querySelector('style[data-edu]')) {
+			const style = document.createElement('style');
+			style.dataset.edu = '';
+			style.textContent = css;
+			root.append(style);
+		}
+		for (const item of root.querySelectorAll('.menu-item[data-menu]')) {
+			const name = SHAPE_GROUPS[item.dataset.menu];
+			if (name && item.textContent !== name) item.textContent = name;
+		}
+	};
+	// The extension makes the button after the editor starts, and the button fills its menu later again.
+	const started = Date.now();
+	const wait = setInterval(() => {
+		const button = document.getElementById('tool_shapelib');
+		const root = button && button.shadowRoot;
+		if (root) {
+			clearInterval(wait);
+			fix(root);
+			new MutationObserver(() => fix(root)).observe(root, { subtree: true, childList: true });
+		} else if (Date.now() - started > SHAPELIB_WAIT_MS) {
+			clearInterval(wait);
+		}
+	}, SHAPELIB_POLL_MS);
+}
+
 /** Ctrl+G and Ctrl+Shift+G group and ungroup, as in other vector editors (SVG-Edit has only G). */
 function group_keys(editor) {
 	window.addEventListener('keydown', (e) => {
@@ -111,6 +152,94 @@ function post(lesson, message) {
 	window.parent.postMessage({ source: 'edu-graphics', lesson: lesson.id, ...message }, '*');
 }
 
+/** Every change of the drawing (shapes, undo, redo) changes the SVG of the canvas. */
+function follow_changes(callback) {
+	let frame = 0;
+	new MutationObserver(() => {
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(callback);
+	}).observe(canvas_root(), { subtree: true, childList: true, attributes: true, characterData: true });
+}
+
+const download = (blob, name) => {
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement('a');
+	a.href = url;
+	a.download = name;
+	document.body.append(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** The drawing as a PNG picture of its own size. */
+async function png_of(svg, width, height) {
+	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+	try {
+		const image = new Image();
+		image.src = url;
+		await image.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = width;
+		canvas.height = height;
+		canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+		return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+}
+
+/** «Зберегти» of free drawing: the drawing as an SVG file (vector) or a PNG picture. */
+function save_menu(editor, lesson) {
+	const wrap = document.createElement('div');
+	wrap.className = 'edu-top-menu';
+	wrap.innerHTML = `
+		<button type="button" class="edu-top-btn" aria-expanded="false" aria-haspopup="true" title="Завантажити малюнок файлом">${icon('save')}<span class="edu-top-label">Зберегти</span></button>
+		<div class="edu-top-menu-list" role="menu" hidden>
+			<button type="button" role="menuitem" data-format="svg">SVG — вектор, для друку і вивіски</button>
+			<button type="button" role="menuitem" data-format="png">PNG — картинка для сайту</button>
+		</div>`;
+	const button = wrap.querySelector('.edu-top-btn');
+	const list = wrap.querySelector('.edu-top-menu-list');
+	const show = (open) => {
+		list.hidden = !open;
+		button.setAttribute('aria-expanded', String(open));
+	};
+	button.addEventListener('click', () => show(list.hidden));
+	document.addEventListener('pointerdown', (e) => {
+		if (!wrap.contains(e.target)) show(false);
+	});
+	list.addEventListener('click', async (e) => {
+		const format = e.target.closest('[data-format]')?.dataset.format;
+		if (!format) return;
+		show(false);
+		const svg = editor.svgCanvas.getSvgString();
+		const name = 'малюнок';
+		if (format === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), name + '.svg');
+		else download(await png_of(svg, lesson.start.width, lesson.start.height), name + '.png');
+	});
+	return wrap;
+}
+
+/** The top bar of the trainer above the editor: undo, redo, start again, full screen (and in free drawing: raster or vector, save). */
+function mount_vector_topbar(editor, lesson, draft_key) {
+	const canvas = editor.svgCanvas;
+	const press = (id) => async () => document.getElementById(id)?.click();
+	return mount_topbar(document.querySelector('.edu-vector-top'), {
+		history: {
+			can_undo: () => canvas.undoMgr.getUndoStackSize() > 0,
+			can_redo: () => canvas.undoMgr.getRedoStackSize() > 0,
+			undo: press('tool_undo'),
+			redo: press('tool_redo'),
+		},
+		on_reset: async () => {
+			if (lesson.free) await clear_draft(draft_key);
+			window.location.reload();
+		},
+		extra: lesson.free ? [free_switch('vector'), save_menu(editor, lesson)] : [],
+	});
+}
+
 /** Waits for SVG-Edit to finish its start (it calls back at once when it is ready already). */
 const ready = (editor) => new Promise((resolve) => editor.ready(resolve));
 
@@ -124,9 +253,12 @@ async function start(lesson) {
 	editor.setConfig({
 		lang: 'uk',
 		imgPath: './svgedit/images',
-		extPath: './svgedit/extensions',
+		// An absolute address: SVG-Edit imports the extensions from its own module, and the shape library fetches
+		// its lists from the page; a relative path breaks one of them.
+		extPath: new URL('svgedit/extensions', document.baseURI).href,
 		noDefaultExtensions: true,
-		extensions: [],
+		// Star, polygon and the library of ready shapes: lessons that do not open them hide their buttons.
+		extensions: ['ext-polystar', 'ext-shapes'],
 		noStorageOnLoad: true,
 		forceStorage: false,
 		no_save_warning: true,
@@ -141,14 +273,24 @@ async function start(lesson) {
 	fix_texts(editor);
 	group_keys(editor);
 	keep_multi_panel(editor);
+	fix_shape_library();
 
 	const canvas = editor.svgCanvas;
-	canvas.setSvgString(lesson.start.svg);
+	// Free drawing is kept in this browser (edu/autosave.js); a lesson with a task starts from its picture.
+	const draft_key = 'vector:' + lesson.id;
+	const draft = lesson.free ? await load_draft(draft_key) : null;
+	if (draft === null || !canvas.setSvgString(draft)) canvas.setSvgString(lesson.start.svg);
 	// The starting picture is not the student's work: «Скасувати» does not take it away.
 	canvas.undoMgr.resetUndoStack();
 	canvas.clearSelection();
 	editor.topPanel.updateTitle(lesson.title);
 	editor.zoomChanged(window, 'canvas');
+	const topbar = mount_vector_topbar(editor, lesson, draft_key);
+	const save_draft = lesson.free ? keep_draft(draft_key, () => canvas.getSvgString()) : () => {};
+	follow_changes(() => {
+		topbar.refresh();
+		save_draft();
+	});
 	const start_layers = read_drawing(canvas_root(), canvas.getZoom());
 
 	const snapshot = () => ({
@@ -171,7 +313,6 @@ async function start(lesson) {
 			post(lesson, { type: 'checked', solved: all_met(results), results: results.map((r) => ({ ok: r.ok, text: r.text })) });
 			return results;
 		},
-		on_reset: () => window.location.reload(),
 		on_pick: (id) => {
 			params.set('lesson', id);
 			window.location.assign(page_of(catalog_lesson(id) ?? lesson) + '?' + params.toString());

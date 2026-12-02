@@ -2003,4 +2003,43 @@ ImageFilters.Twril = function (srcImageData, centerX, centerY, radius, angle, ed
 	return dstImageData;
 };
 
+/**
+ * EduProstir: blurs mix the colours of neighbour pixels. A transparent pixel is stored as black with alpha 0, so a
+ * plain blur pulled black into every edge next to transparency: a stroke on its own layer went dark or black.
+ * The blurs work on premultiplied colours (colour × alpha) and divide back after, as browsers do.
+ */
+ImageFilters.utils.premultiplied = function (filter) {
+	return function (srcImageData) {
+		var src = srcImageData.data;
+		var pre = this.utils.createImageData(srcImageData.width, srcImageData.height);
+		var p = pre.data;
+		for (var i = 0; i < src.length; i += 4) {
+			var a = src[i + 3] / 255;
+			p[i] = src[i] * a;
+			p[i + 1] = src[i + 1] * a;
+			p[i + 2] = src[i + 2] * a;
+			p[i + 3] = src[i + 3];
+		}
+		var args = Array.prototype.slice.call(arguments);
+		args[0] = pre;
+		var out = filter.apply(this, args);
+		var d = out.data;
+		for (var j = 0; j < d.length; j += 4) {
+			var alpha = d[j + 3];
+			if (alpha === 0) {
+				d[j] = d[j + 1] = d[j + 2] = 0;
+				continue;
+			}
+			var k = 255 / alpha;
+			d[j] = Math.min(255, d[j] * k);
+			d[j + 1] = Math.min(255, d[j + 1] * k);
+			d[j + 2] = Math.min(255, d[j + 2] * k);
+		}
+		return out;
+	};
+};
+ImageFilters.StackBlur = ImageFilters.utils.premultiplied(ImageFilters.StackBlur);
+ImageFilters.BoxBlur = ImageFilters.utils.premultiplied(ImageFilters.BoxBlur);
+ImageFilters.GaussianBlur = ImageFilters.utils.premultiplied(ImageFilters.GaussianBlur);
+
 export default ImageFilters;

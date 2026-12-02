@@ -15,7 +15,7 @@ const by_passport = (list) => {
 /** Lessons with a task by passport (raster first, then vector), free drawing last. */
 export const catalog = [
 	...by_passport([...lessons, ...vector_lessons].filter((l) => !l.free)),
-	...lessons.filter((l) => l.free),
+	...[...lessons, ...vector_lessons].filter((l) => l.free),
 ];
 
 export const editor_of = (lesson) => lesson.editor ?? 'raster';

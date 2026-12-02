@@ -39,11 +39,16 @@ export class Update_layer_action extends Base_action {
 			config.need_render_changed_params = true;
 		}
 		config.need_render = true;
+		// EduProstir: the «Шари» panel shows the lock and the name.
+		if ('locked' in this.settings || 'name' in this.settings) {
+			app.GUI.GUI_layers.render_layers();
+		}
 	}
 
 	async undo() {
 		super.undo();
 		if (this.reference_layer) {
+			var refresh_panel = 'locked' in this.old_settings || 'name' in this.old_settings;
 			for (let i in this.old_settings) {
 				this.reference_layer[i] = this.old_settings[i];
 			}
@@ -54,6 +59,9 @@ export class Update_layer_action extends Base_action {
 				config.need_render_changed_params = true;
 			}
 			this.old_settings = {};
+			if (refresh_panel) {
+				app.GUI.GUI_layers.render_layers();
+			}
 		}
 		this.reference_layer = null;
 		config.need_render = true;

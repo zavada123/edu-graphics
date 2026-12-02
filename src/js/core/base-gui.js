@@ -17,6 +17,7 @@ import Tools_settings_class from './../modules/tools/settings.js';
 import Helper_class from './../libs/helpers.js';
 import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
 import { can_run, notify_command } from './../edu/guard.js';
+import { command_needs_raster, ensure_raster } from './../edu/rasterize.js';
 
 var instance = null;
 
@@ -166,7 +167,7 @@ class Base_gui_class {
 		var _this = this;
 
 		//menu events
-		this.GUI_menu.on('select_target', (target, object) => {
+		this.GUI_menu.on('select_target', async (target, object) => {
 			var parts = target.split('.');
 			var module = parts[0];
 			var function_name = parts[1];
@@ -186,6 +187,10 @@ class Base_gui_class {
 			if (this.modules[module][function_name] == undefined) {
 				alertify.error('Module function not found. ' + module + '.' + function_name);
 				return;
+			}
+			// EduProstir: a filter on a brush, shape or text layer turns it into a raster image first (edu/rasterize.js).
+			if (command_needs_raster(target)) {
+				await ensure_raster(config);
 			}
 			this.modules[module][function_name](param);
 		});

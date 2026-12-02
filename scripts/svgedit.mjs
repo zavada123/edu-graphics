@@ -12,6 +12,8 @@ const skip = /\.map$|[\\/]iife-|[\\/]tests([\\/]|$)|\.html$/;
 fs.rmSync(to, { recursive: true, force: true });
 fs.cpSync(from, to, { recursive: true, filter: (src) => !skip.test(src) });
 fs.copyFileSync(path.join(root, 'node_modules/svgedit/LICENSE-MIT.txt'), path.join(to, 'LICENSE-MIT.txt'));
+// The shape library has no Ukrainian texts in the package: the trainer adds its own.
+fs.copyFileSync(path.join(root, 'scripts/svgedit-locale/ext-shapes-uk.js'), path.join(to, 'extensions/ext-shapes/locale/uk.js'));
 // A few pictures of SVG-Edit are taken next to the page, not from imgPath: the eye of the layers panel and
 // the colour maps of the fill dialog (jGraduate).
 fs.copyFileSync(path.join(from, 'images/eye.svg'), path.join(root, 'images/eye.svg'));
