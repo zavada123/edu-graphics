@@ -17,7 +17,7 @@ body.edu-vector-page {
 	margin: 0;
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	color: var(--text-color);
-	background: #3b4049;
+	background: #1f2226;
 }
 
 body.edu-vector-page {
@@ -32,8 +32,8 @@ body.edu-vector-page {
 	align-items: center;
 	min-height: 44px;
 	padding-left: 12px;
-	background: #22262c;
-	border-bottom: 1px solid #1b1e23;
+	background: #1b1d21;
+	border-bottom: 1px solid #15171a;
 }
 .edu-vector-name {
 	font-size: 14px;
@@ -55,8 +55,8 @@ body.edu-vector-page {
 .edu-vector-side {
 	flex: 0 0 280px;
 	overflow-y: auto;
-	background: #2c3139;
-	border-left: 1px solid #22262c;
+	background: #262a30;
+	border-left: 1px solid #1b1d21;
 }
 .edu-vector-side .edu-task {
 	font-size: 1.4rem;
@@ -120,4 +120,75 @@ body.edu-picking #workarea * {
 	border-radius: 50%;
 	box-shadow: 0 0 0 1px #1f2937, 0 2px 6px rgba(0, 0, 0, 0.4);
 	pointer-events: none;
+}
+
+/* ── The dark look of SVG-Edit (with theme.js for its shadow roots) ───────────────── */
+
+body.edu-vector-page {
+	--edu-ui-app: #1b1d21;
+	--edu-ui-panel: #262a30;
+	--edu-ui-work: #1f2226;
+	--edu-ui-hover: #3a3f47;
+	--edu-ui-input: #16181c;
+	--edu-ui-line: #3a3f47;
+	--edu-ui-text: #e6e8eb;
+	--edu-ui-muted: #a3abb6;
+	--edu-ui-accent: #3b82f6;
+	/* The yellow and white SVG-Edit icons as calm light grey icons, as in other modern editors. */
+	--edu-ui-icon-filter: grayscale(1) brightness(1.15);
+
+	/* The variables of SVG-Edit. */
+	--main-bg-color: var(--edu-ui-panel);
+	--icon-bg-color: transparent;
+	--icon-bg-color-hover: var(--edu-ui-hover);
+	--input-color: var(--edu-ui-input);
+	--text-color: var(--edu-ui-text);
+	--border-color: var(--edu-ui-line);
+	--canvas-bg-color: var(--edu-ui-work);
+	--ruler-color: var(--edu-ui-panel);
+	--orange-color: #93c5fd;
+	--top-toolbar-min-height: 44px;
+}
+.svg_editor {
+	font: 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	grid-template-rows: minmax(var(--top-toolbar-min-height), auto) 0 1fr 44px;
+	grid-template-columns: 44px 0 0 1fr 0;
+}
+#workarea {
+	background: var(--edu-ui-work);
+	border: 0;
+}
+#tools_top {
+	align-items: center;
+	padding: 2px 8px;
+	border-bottom: 1px solid var(--edu-ui-app);
+}
+#tools_top > * {
+	align-items: center;
+}
+#tools_left {
+	padding-top: 6px;
+	background: var(--edu-ui-panel);
+	border-right: 1px solid var(--edu-ui-app);
+}
+#tools_bottom {
+	gap: 4px;
+	padding: 0 8px;
+	background: var(--edu-ui-panel);
+	border-top: 1px solid var(--edu-ui-app);
+}
+#tools_bottom se-list,
+#tools_bottom se-select {
+	margin-bottom: 0;
+}
+.tool_sep {
+	height: 22px;
+	margin: 0 6px;
+	border-left: 1px solid var(--edu-ui-line);
+}
+#sidepanel_handle {
+	display: none;
+}
+#tools_top > div.edu-empty {
+	display: none !important;
 }

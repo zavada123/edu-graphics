@@ -19,6 +19,7 @@ import { download, file_name } from '../edu/download.js';
 import { ALL_VECTOR_TOOLS } from './lessons.js';
 import { read_drawing } from './snapshot.js';
 import { fix_colour_dialogs, mount_eyedropper } from './eyedropper.js';
+import { apply_theme } from './theme.js';
 import { SHAPE_GROUPS, UK_FIXES } from './uk.js';
 import '../edu/edu.css';
 import './vector.css';
@@ -29,7 +30,9 @@ const asked = catalog_lesson(params.get('lesson') ?? '');
 
 /** Buttons and menu items no lesson needs: files, the SVG source, links, the editor's own settings. */
 const ALWAYS_HIDDEN = ['main_button', 'tool_source', 'tool_image', 'tool_wireframe', 'tool_make_link', 'tool_make_link_multi',
-	'tool_node_link', 'tool_link_url', 'tool_unlink_use', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export',
+	'tool_node_link', 'tool_link_url', 'tool_unlink_use',
+	// The id and the class of a shape are for web pages, not for drawing.
+	'elem_id', 'elem_class', 'tool_docprops', 'tool_editor_prefs', 'tool_editor_homepage', 'tool_export',
 	// «Скасувати» and «Повторити» are in the top bar of the trainer (edu/topbar.js), as in the raster editor.
 	'tool_undo', 'tool_redo'];
 
@@ -70,6 +73,15 @@ function guard(editor, ids) {
 	}
 }
 
+/** Groups of the top panel that have only hidden buttons (and separators) are hidden too: no lone separators. */
+function hide_empty_groups(ids) {
+	const hidden = new Set(ids);
+	for (const group of document.querySelectorAll('#tools_top > div')) {
+		const parts = [...group.children].filter((c) => !c.classList.contains('tool_sep'));
+		if (parts.length > 0 && parts.every((c) => hidden.has(c.id))) group.classList.add('edu-empty');
+	}
+}
+
 /** Corrected Ukrainian texts; the buttons and fields read their titles and labels again. */
 function fix_texts(editor) {
 	editor.i18next.addResourceBundle('uk', 'translation', UK_FIXES, true, true);
@@ -87,11 +99,14 @@ const SHAPELIB_POLL_MS = 200;
 const SHAPELIB_WAIT_MS = 20000;
 
 /**
- * The shape library lists its groups by file names (basic, animal…) in white on a light grey: Ukrainian names in
- * dark text instead. The list is inside the shadow root of the button and is drawn again when it opens.
+ * The shape library lists its groups by file names (basic, animal…) on a light grey: Ukrainian names on the dark
+ * panels of the editor instead. The list is inside the shadow root of the button and is drawn again when it opens.
  */
 function fix_shape_library() {
-	const css = '.menu-item { color: #1f2937 !important; white-space: nowrap; } .menu-item.pressed { color: #fff !important; background: #2563eb !important; }';
+	const css = '.menu-item { color: var(--edu-ui-text) !important; background: var(--edu-ui-panel) !important; border-color: var(--edu-ui-line) !important; white-space: nowrap; }'
+		+ ' .menu-item:hover { background: var(--edu-ui-hover) !important; }'
+		+ ' .menu-item.pressed { color: #fff !important; background: var(--edu-ui-accent) !important; }'
+		+ ' .image-lib { background: var(--edu-ui-panel) !important; border: 1px solid var(--edu-ui-line); border-radius: 6px 0 0 6px; }';
 	const fix = (root) => {
 		if (!root.querySelector('style[data-edu]')) {
 			const style = document.createElement('style');
@@ -274,12 +289,14 @@ async function start(lesson) {
 	editor.init();
 	await ready(editor);
 	guard(editor, hidden_ids(lesson));
+	hide_empty_groups(hidden_ids(lesson));
 	fix_texts(editor);
 	group_keys(editor);
 	keep_multi_panel(editor);
 	fix_shape_library();
 	fix_colour_dialogs();
 	mount_eyedropper(editor);
+	apply_theme();
 
 	const canvas = editor.svgCanvas;
 	// Free drawing is kept in this browser (edu/autosave.js); a lesson with a task starts from its picture.

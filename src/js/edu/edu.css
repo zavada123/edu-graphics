@@ -1,39 +1,41 @@
-/* EduProstir: a calm graphite look with the blue accent of the other EduProstir trainers. */
+/* EduProstir: a calm graphite look with the blue accent of the other EduProstir trainers.
+ * The same colours as the vector editor (vector.css): dark work area, panels a little lighter, as in
+ * modern photo and 3D editors. */
 
 body.theme-dark {
-	--background: #3b4049;
+	--background: #1f2226;
 	--text-color: #eef0f3;
 	--text-color-muted: #b8bec8;
 	--text-color-red: #fca5a5;
 	--text-color-green: #86efac;
 	--text-color-blue: #93c5fd;
 	--link-color: #93c5fd;
-	--section-background-color: #22262c;
-	--area-background-color: #2c3139;
-	--block-background-color: #2c3139;
-	--header-background-color: #262a31;
-	--button-background-color: #353b44;
-	--button-background-color-hover: #4b5563;
+	--section-background-color: #1b1d21;
+	--area-background-color: #262a30;
+	--block-background-color: #262a30;
+	--header-background-color: #2d3138;
+	--button-background-color: #30353c;
+	--button-background-color-hover: #3a3f47;
 	--button-background-color-active: #3f4651;
 	--button-text-color-active: #bfdbfe;
 	--button-toggle-background-color: #4b5563;
 	--button-toggle-background-color-hover: #4b5563;
-	--input-background-color: #1d2126;
+	--input-background-color: #16181c;
 	--input-background-color-hover: #2a2f36;
 	--input-text-color: #eef0f3;
-	--input-border-color: #111317;
+	--input-border-color: #3a3f47;
 	--input-border-color-active: #3b82f6;
 	--input-group-border-color: #22262c;
-	--menu-background-color: #1b1e23;
+	--menu-background-color: #1b1d21;
 	--menu-text-color: #e5e7eb;
-	--menu-dropdown-hover-background-color: #2563eb;
-	--background-color-active: #2563eb;
+	--menu-dropdown-hover-background-color: #3b82f6;
+	--background-color-active: #3b82f6;
 	--background-color-hover: #4b5563;
 	--text-color-active: #ffffff;
-	--border-color: #4b5563;
-	--scrollbar-track-color: #2c3139;
+	--border-color: #3a3f47;
+	--scrollbar-track-color: #262a30;
 	--scrollbar-thumb-color: #4b5563;
-	--edu-accent: #2563eb;
+	--edu-accent: #3b82f6;
 	--edu-ok: #4ade80;
 	--edu-bad: #f87171;
 }
