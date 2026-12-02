@@ -15,6 +15,7 @@ import { mount_panel } from '../edu/panel.js';
 import { icon, mount_topbar } from '../edu/topbar.js';
 import { clear_draft, keep_draft, load_draft } from '../edu/autosave.js';
 import { free_switch } from '../edu/free-switch.js';
+import { download, file_name } from '../edu/download.js';
 import { ALL_VECTOR_TOOLS } from './lessons.js';
 import { read_drawing } from './snapshot.js';
 import { fix_colour_dialogs, mount_eyedropper } from './eyedropper.js';
@@ -164,17 +165,6 @@ function follow_changes(callback) {
 	}).observe(canvas_root(), { subtree: true, childList: true, attributes: true, characterData: true });
 }
 
-const download = (blob, name) => {
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = name;
-	document.body.append(a);
-	a.click();
-	a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
 /** The drawing as a PNG picture of its own size. */
 async function png_of(svg, width, height) {
 	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -192,7 +182,16 @@ async function png_of(svg, width, height) {
 	}
 }
 
-/** «Зберегти» of free drawing: the drawing as an SVG file (vector) or a PNG picture. */
+/** The student's own drawing: the SVG of the canvas without the sample picture of the lesson («Зразок»). */
+function own_drawing(svg) {
+	const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+	for (const title of doc.querySelectorAll('image > title')) {
+		if (title.textContent === 'Зразок') title.parentElement.remove();
+	}
+	return new XMLSerializer().serializeToString(doc);
+}
+
+/** «Зберегти» of every lesson: the drawing as an SVG file (vector) or a PNG picture. */
 function save_menu(editor, lesson) {
 	const wrap = document.createElement('div');
 	wrap.className = 'edu-top-menu';
@@ -216,15 +215,15 @@ function save_menu(editor, lesson) {
 		const format = e.target.closest('[data-format]')?.dataset.format;
 		if (!format) return;
 		show(false);
-		const svg = editor.svgCanvas.getSvgString();
-		const name = 'малюнок';
-		if (format === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), name + '.svg');
-		else download(await png_of(svg, lesson.start.width, lesson.start.height), name + '.png');
+		const svg = own_drawing(editor.svgCanvas.getSvgString());
+		const { w, h } = editor.svgCanvas.getResolution();
+		if (format === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), file_name(lesson.title, 'svg'));
+		else download(await png_of(svg, w, h), file_name(lesson.title, 'png'));
 	});
 	return wrap;
 }
 
-/** The top bar of the trainer above the editor: undo, redo, start again, full screen (and in free drawing: raster or vector, save). */
+/** The top bar of the trainer above the editor: save, undo, redo, start again, full screen (and in free drawing: raster or vector). */
 function mount_vector_topbar(editor, lesson, draft_key) {
 	const canvas = editor.svgCanvas;
 	const press = (id) => async () => document.getElementById(id)?.click();
@@ -239,7 +238,7 @@ function mount_vector_topbar(editor, lesson, draft_key) {
 			if (lesson.free) await clear_draft(draft_key);
 			window.location.reload();
 		},
-		extra: lesson.free ? [free_switch('vector'), save_menu(editor, lesson)] : [],
+		extra: [...(lesson.free ? [free_switch('vector')] : []), save_menu(editor, lesson)],
 	});
 }
 
