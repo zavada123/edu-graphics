@@ -11,7 +11,7 @@ class Layer_merge_class {
 
 	merge() {
 		if (this.Base_layers.find_previous(config.layer.id) == null) {
-			alertify.error('There are no layers behind.');
+			alertify.error('Під цим шаром немає іншого шару, з яким можна об\'єднати.');
 			return false;
 		}
 
@@ -38,7 +38,7 @@ class Layer_merge_class {
 		//create requested layer
 		var params = [];
 		params.type = 'image';
-		params.name = config.layer.name + ' + merged';
+		params.name = previous_layer.name;
 		params.order = current_order;
 		params.data = canvas.toDataURL("image/png");
 		app.State.do_action(

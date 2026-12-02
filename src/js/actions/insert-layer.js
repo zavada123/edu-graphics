@@ -1,4 +1,5 @@
 import app from './../app.js';
+import { layer_name } from './../edu/layer-names.js';
 import config from './../config.js';
 import { Base_action } from './base.js';
 import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
@@ -33,7 +34,7 @@ export class Insert_layer_action extends Base_action {
 		const layer = {
 			id: app.Layers.auto_increment,
 			parent_id: 0,
-			name: config.TOOL.name.charAt(0).toUpperCase() + config.TOOL.name.slice(1) + ' #' + app.Layers.auto_increment,
+			name: layer_name(config.TOOL.name) + ' ' + app.Layers.auto_increment,
 			type: null,
 			link: null,
 			x: 0,
@@ -43,6 +44,7 @@ export class Insert_layer_action extends Base_action {
 			height: null,
 			height_original: null,
 			visible: true,
+			locked: false,
 			is_vector: false,
 			hide_selection_if_active: false,
 			opacity: 100,

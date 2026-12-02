@@ -127,13 +127,13 @@ class Blur_class extends Base_tools_class {
 
 		if (type == 'move') {
 			strength = strength / 2;
-			if (strength < 1)
-				strength = 1;
 		}
+		//StackBlur needs a whole radius: 2.5 broke it (an error on every move)
+		strength = Math.max(1, Math.round(strength));
 
 		var imageData = ctx.getImageData(center_x, center_y, size_w, size_h);
 		var filtered = ImageFilters.StackBlur(imageData, strength); //add effect
-		this.Helper.image_round(this.tmpCanvasCtx, mouse_x, mouse_y, size_w, size_h, filtered);
+		this.Helper.image_round_replace(this.tmpCanvasCtx, mouse_x, mouse_y, size_w, size_h, filtered);
 	}
 
 }

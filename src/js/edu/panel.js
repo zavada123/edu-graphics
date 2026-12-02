@@ -1,6 +1,7 @@
 /**
  * EduProstir: the task card at the top of the right side bar: what to do, questions with a choice of answers,
- * «Перевірити», the result of each condition with a hint, «Наступне завдання» and «На весь екран».
+ * «Перевірити», the result of each condition with a hint and «Наступне завдання». «Почати спочатку» and
+ * «На весь екран» are in the top bar (topbar.js).
  */
 
 import { rich_html } from './rich-text.js';
@@ -11,7 +12,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /**
  * @param {HTMLElement} host
  * @param {{ lesson: object, lessons: object[], embedded: boolean, on_check: () => Promise<object[]>,
- *   on_reset: () => void, on_pick: (id: string) => void, next: object | undefined }} opts
+ *   on_pick: (id: string) => void, next: object | undefined }} opts
  */
 export function mount_panel(host, opts) {
 	const { lesson } = opts;
@@ -37,11 +38,7 @@ export function mount_panel(host, opts) {
 				<legend>${rich_html(q.text)}</legend>
 				${q.options.map((o, i) => `<label><input type="radio" name="edu_q_${esc(q.id)}" value="${i}"> <span>${rich_html(o)}</span></label>`).join('')}
 			</fieldset>`).join('')}
-		<div class="edu-actions">
-			${lesson.free ? '' : '<button type="button" class="edu-check">Перевірити</button>'}
-			<button type="button" class="edu-reset">Почати спочатку</button>
-			${document.fullscreenEnabled ? '<button type="button" class="edu-full" aria-pressed="false">На весь екран</button>' : ''}
-		</div>
+		${lesson.free ? '' : '<div class="edu-actions"><button type="button" class="edu-check">Перевірити</button></div>'}
 		<div class="edu-results" role="status" aria-live="polite"></div>`;
 	host.prepend(root);
 
@@ -53,17 +50,6 @@ export function mount_panel(host, opts) {
 	});
 	const select = root.querySelector('.edu-pick select');
 	if (select) select.addEventListener('change', () => opts.on_pick(select.value));
-	root.querySelector('.edu-reset').addEventListener('click', () => opts.on_reset());
-
-	const full = root.querySelector('.edu-full');
-	if (full) {
-		full.addEventListener('click', () => toggle_fullscreen());
-		document.addEventListener('fullscreenchange', () => {
-			const on = document.fullscreenElement !== null;
-			full.textContent = on ? 'Вийти з повного екрана' : 'На весь екран';
-			full.setAttribute('aria-pressed', String(on));
-		});
-	}
 
 	const check = root.querySelector('.edu-check');
 	if (check) {
@@ -105,22 +91,4 @@ export function mount_panel(host, opts) {
 	}
 
 	return { render_results, answers };
-}
-
-/**
- * Full screen, and in it the browser gives the page the keys it keeps for itself in a window (Ctrl+N, Ctrl+T,
- * Ctrl+W): Keyboard Lock, Chrome and Edge. Esc held for a moment leaves full screen.
- */
-async function toggle_fullscreen() {
-	if (document.fullscreenElement) {
-		if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
-		await document.exitFullscreen();
-		return;
-	}
-	try {
-		await document.documentElement.requestFullscreen();
-		if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['KeyN', 'KeyT', 'KeyW', 'KeyJ']);
-	} catch {
-		// Full screen is not allowed here (an iframe without allow="fullscreen"): the trainer works in the window.
-	}
 }

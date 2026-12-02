@@ -65,15 +65,16 @@ class Fill_class extends Base_tools_class {
 		var params = this.getParams();
 
 		if (config.layer.type != 'image' && config.layer.type !== null) {
-			alertify.error('This layer must contain an image. Please convert it to raster to apply this tool.');
-			return;
+			// EduProstir: a brush stroke, a shape or a text is active. Fill the closed area that the student sees
+			// (all visible layers) on a new layer, so the outline stays as it is.
+			return this.fill_picture_on_new_layer(mouse, params);
 		}
 		if (config.layer.is_vector == true) {
-			alertify.error('Layer is vector, convert it to raster to apply this tool.');
+			alertify.error('Це векторний шар. Спершу перетвори його: Шар → Раструвати шар.');
 			return;
 		}
 		if (config.ALPHA == 0) {
-			alertify.error('Color alpha value can not be zero.');
+			alertify.error('Прозорим кольором заливати не можна: обери колір.');
 			return;
 		}
 
@@ -135,6 +136,66 @@ class Fill_class extends Base_tools_class {
 
 		//prevent crash bug on touch screen - hard to explain and debug
 		await new Promise(r => setTimeout(r, 10));
+	}
+
+	/**
+	 * EduProstir: fills the area under the click as the whole picture shows it, and puts only the new pixels on a new
+	 * layer «Заливка» above the active one.
+	 */
+	async fill_picture_on_new_layer(mouse, params) {
+		if (config.ALPHA == 0) {
+			alertify.error('Прозорим кольором заливати не можна: обери колір.');
+			return;
+		}
+		var W = config.WIDTH;
+		var H = config.HEIGHT;
+		var picture = document.createElement('canvas');
+		picture.width = W;
+		picture.height = H;
+		var picture_ctx = picture.getContext('2d');
+		app.Layers.convert_layers_to_canvas(picture_ctx, null, false);
+		var before = picture_ctx.getImageData(0, 0, W, H);
+
+		var color_to = this.Helper.hexToRgb(config.COLOR);
+		color_to.a = config.ALPHA;
+		this.fill_general(picture_ctx, W, H, Math.round(mouse.x), Math.round(mouse.y), color_to,
+			params.power, params.anti_aliasing, params.contiguous);
+		var after = picture_ctx.getImageData(0, 0, W, H);
+
+		//only the pixels that the fill changed
+		var result = document.createElement('canvas');
+		result.width = W;
+		result.height = H;
+		var result_ctx = result.getContext('2d');
+		var out = result_ctx.createImageData(W, H);
+		var changed = false;
+		for (var i = 0; i < after.data.length; i += 4) {
+			if (after.data[i] !== before.data[i] || after.data[i + 1] !== before.data[i + 1]
+				|| after.data[i + 2] !== before.data[i + 2] || after.data[i + 3] !== before.data[i + 3]) {
+				out.data[i] = after.data[i];
+				out.data[i + 1] = after.data[i + 1];
+				out.data[i + 2] = after.data[i + 2];
+				out.data[i + 3] = after.data[i + 3];
+				changed = true;
+			}
+		}
+		if (!changed)
+			return;
+		result_ctx.putImageData(out, 0, 0);
+
+		var layer = [];
+		layer.type = 'image';
+		layer.name = 'Заливка';
+		layer.data = result.toDataURL('image/png');
+		layer.x = 0;
+		layer.y = 0;
+		layer.width = W;
+		layer.height = H;
+		await app.State.do_action(
+			new app.Actions.Bundle_action('fill_tool', 'Fill Tool', [
+				new app.Actions.Insert_layer_action(layer)
+			])
+		);
 	}
 
 	fill_general(context, W, H, x, y, color_to, sensitivity, anti_aliasing, contiguous = false) {

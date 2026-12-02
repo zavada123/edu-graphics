@@ -549,6 +549,47 @@ class Helper_class {
 		ctx.clearRect(0, 0, width, height);
 	}
 	
+	/**
+	 * EduProstir: like image_round, but the round spot replaces the pixels under it instead of being painted over
+	 * them. The blur tool needs it: painted over, a blurred stroke kept its sharp copy under it, and on a layer with
+	 * transparency the spot left a dark ring.
+	 */
+	image_round_replace(ctx_main, mouse_x, mouse_y, size_w, size_h, img_data) {
+		var spot = document.createElement('canvas');
+		spot.width = size_w;
+		spot.height = size_h;
+		var ctx = spot.getContext("2d");
+		var half_w = Math.round(size_w / 2);
+		var half_h = Math.round(size_h / 2);
+		var xx = mouse_x - half_w;
+		var yy = mouse_y - half_h;
+
+		//the soft round mask: white in the middle, transparent at the edge
+		var mask = document.createElement('canvas');
+		mask.width = size_w;
+		mask.height = size_h;
+		var mctx = mask.getContext("2d");
+		var gradient = mctx.createRadialGradient(half_w, half_h, 0, half_w, half_h, half_w);
+		gradient.addColorStop(0, '#ffffff');
+		gradient.addColorStop(0.8, '#ffffff');
+		gradient.addColorStop(1, 'rgba(255,255,255,0)');
+		mctx.fillStyle = gradient;
+		mctx.fillRect(0, 0, size_w, size_h);
+
+		//new pixels × mask
+		ctx.putImageData(img_data, 0, 0);
+		ctx.globalCompositeOperation = 'destination-in';
+		ctx.drawImage(mask, 0, 0);
+
+		//old pixels × (1 - mask), then add the new ones
+		ctx_main.save();
+		ctx_main.globalCompositeOperation = 'destination-out';
+		ctx_main.drawImage(mask, xx, yy);
+		ctx_main.globalCompositeOperation = 'lighter';
+		ctx_main.drawImage(spot, xx, yy);
+		ctx_main.restore();
+	}
+
 	is_input(element) {
 		if (!element) {
 			return false;

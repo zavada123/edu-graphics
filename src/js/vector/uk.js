@@ -40,3 +40,21 @@ export const UK_FIXES = {
 		jgraduate_opac: 'Непрозорість:',
 	},
 };
+
+/** Names of the groups of the shape library (SVG-Edit shows the file names: basic, animal…). */
+export const SHAPE_GROUPS = {
+	basic: 'Основні',
+	object: 'Предмети',
+	symbol: 'Символи',
+	arrow: 'Стрілки',
+	flowchart: 'Блок-схеми',
+	animal: 'Тварини',
+	game: 'Карти і шахи',
+	dialog_balloon: 'Виноски',
+	electronics: 'Електроніка',
+	math: 'Математика',
+	music: 'Музика',
+	misc: 'Різне',
+	raphael_1: 'Значки 1',
+	raphael_2: 'Значки 2',
+};

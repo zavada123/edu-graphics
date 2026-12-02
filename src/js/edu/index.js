@@ -19,10 +19,18 @@ import { resolve_key } from './keymap.js';
 import { catalog, catalog_lesson, next_of, page_of } from './catalog.js';
 import { lesson_by_id } from './lessons.js';
 import { mount_panel } from './panel.js';
+import { guard_locked_actions, guard_locked_canvas } from './lock.js';
+import { rasterize_before_pixel_tools } from './rasterize.js';
+import { improve_touch } from './touch.js';
+import { translate_messages } from './messages.js';
+import { clear_draft, keep_draft, load_draft } from './autosave.js';
+import { free_switch } from './free-switch.js';
+import { follow_raster_history, mount_topbar, raster_history } from './topbar.js';
 import { Policy, STATES, TOOLS, LATER_HINT } from './policy.js';
 import { build_document, paint_on_canvas } from './scene.js';
 import { plain_layers } from './snapshot.js';
 import './edu.css';
+import './layers.css';
 
 const Helper = new Helper_class();
 const params = new URLSearchParams(window.location.search);
@@ -48,6 +56,7 @@ export function prepare() {
 		window.location.replace(page_of(asked) + window.location.search);
 		return false;
 	}
+	translate_messages();
 	const policy = new Policy(lesson.manifest);
 	set_policy(policy);
 	set_file_name(lesson.file ?? (lesson.free ? 'малюнок' : lesson.title));
@@ -95,6 +104,10 @@ export async function start() {
 	watch_zoom();
 	own_keyboard();
 	guard_files();
+	guard_locked_actions(app.State, config, app.Actions);
+	guard_locked_canvas(config);
+	rasterize_before_pixel_tools(config);
+	improve_touch(app, config);
 
 	// The card first: it can change the width of the work area, and the picture is fitted to that area.
 	const panel = mount_panel(document.querySelector('.sidebar_right'), {
@@ -107,13 +120,29 @@ export async function start() {
 			post({ type: 'checked', solved: all_met(results), results: results.map((r) => ({ ok: r.ok, text: r.text })) });
 			return results;
 		},
-		on_reset: () => window.location.reload(),
 		on_pick: (id) => {
 			params.set('lesson', id);
 			window.location.assign(page_of(catalog_lesson(id) ?? lesson) + '?' + params.toString());
 		},
 	});
-	await load_start();
+	// Free drawing is kept in this browser; «Почати спочатку» starts a clean sheet.
+	const draft_key = 'raster:' + lesson.id;
+	const topbar = mount_topbar(document.querySelector('.submenu'), {
+		history: raster_history(app.State),
+		on_reset: async () => {
+			if (lesson.free) await clear_draft(draft_key);
+			window.location.reload();
+		},
+		extra: lesson.free ? [free_switch('raster')] : [],
+	});
+	const draft = lesson.free ? await load_draft(draft_key) : null;
+	await load_start(draft);
+	const save_draft = lesson.free ? keep_draft(draft_key, () => app.GUI.modules['file/save'].export_as_json()) : () => {};
+	follow_raster_history(app.State, () => {
+		topbar.refresh();
+		save_draft();
+	});
+	topbar.refresh();
 	window.EduGraphics = { lesson, journal, snapshot, check: async () => run_checks(lesson.checks, await snapshot()), panel, actions: app.Actions };
 	post({ type: 'ready' });
 }
@@ -249,9 +278,17 @@ function guard_files() {
 	window.addEventListener('paste', block('edit/paste.paste'), true);
 }
 
-async function load_start() {
-	const doc = build_document(lesson.start, paint_on_canvas);
-	await app.FileOpen.load_json(doc);
+/** @param {string | null} draft free drawing saved in this browser (autosave.js), or null for the lesson's start */
+async function load_start(draft) {
+	if (draft !== null) {
+		try {
+			await app.FileOpen.load_json(draft);
+		} catch {
+			await app.FileOpen.load_json(build_document(lesson.start, paint_on_canvas));
+		}
+	} else {
+		await app.FileOpen.load_json(build_document(lesson.start, paint_on_canvas));
+	}
 	await images_ready();
 	// The starting picture is not the student's work: it cannot be undone and it is not in the journal.
 	app.State.action_history = [];

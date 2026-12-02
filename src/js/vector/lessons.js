@@ -36,6 +36,18 @@ const plank = (n, x, y) => named('rect', `Дошка ${n}`, { x, y, width: 50, h
 /** Tools of the left bar (SVG-Edit modes) that a lesson opens; the rest are hidden. */
 export const VECTOR_TOOLS = ['select', 'zoom', 'fhpath', 'line', 'path', 'rect', 'square', 'fhrect', 'ellipse', 'circle', 'fhellipse', 'text'];
 
+/** Tools of the extensions of SVG-Edit: star, polygon and the library of ready shapes (heart, arrows…). */
+export const EXTENSION_TOOLS = ['star', 'polygon', 'shapelib'];
+
+/** Every tool of the vector editor: free drawing and the logo task open them all. */
+export const ALL_VECTOR_TOOLS = [...VECTOR_TOOLS, ...EXTENSION_TOOLS];
+
+/** A white sheet with an empty layer for the student. */
+const blank = (layer_name) => drawing([
+	{ name: 'Тло', shapes: [named('rect', 'Тло', { x: 0, y: 0, width: W, height: H, fill: '#ffffff' })] },
+	{ name: layer_name, shapes: [] },
+]);
+
 export const vector_lessons = [
 	{
 		id: 'inf6-10-ball',
@@ -130,5 +142,44 @@ export const vector_lessons = [
 			{ type: 'aligned', match: { type: 'rectangle', fill: 'brown' }, edge: 'bottom', min: 5, tolerance: 2, text: 'Дошки стоять на одній лінії', hint: 'Виділи всі дошки і натисни **Вирівняти низ** на верхній панелі.' },
 			{ type: 'spaced', match: { type: 'rectangle', fill: 'brown' }, axis: 'x', min: 5, tolerance: 2, text: 'Проміжки між дошками однакові', hint: 'Виділи всі дошки і натисни **Розподілити по горизонталі**.' },
 		],
+	},
+	{
+		id: 'inf6-10-logo',
+		passport: 'inf6-10',
+		grade: 6,
+		editor: 'vector',
+		title: 'Логотип пекарні',
+		task: [
+			'Шкільна пекарня «Колосок» просить логотип для вивіски і пакетів. Логотип роблять у векторі: його можна збільшити до розміру вивіски без «сходинок».',
+			'Інструментом **Еліпс / коло** намалюй велике коло-основу (утримуй [k]Shift[/k], щоб вийшло рівне коло). Обери заливку в палітрі внизу.',
+			'Додай усередину малюнок: колосок, хлібину чи сонце. Знадобляться **Зірка** і **Полігон**, **Перо** (крива) і **Бібліотека фігур** (серце, стрілки, предмети).',
+			'Інструментом **Текст** напиши назву **Колосок**.',
+			'Виділи все ([k]Ctrl+A[/k]) і натисни **Вирівняти по центру**, потім згрупуй ([k]Ctrl+G[/k]), щоб логотип рухався як одне ціле.',
+		],
+		manifest: { tools: ALL_VECTOR_TOOLS },
+		start: { width: W, height: H, svg: blank('Логотип') },
+		checks: [
+			{ type: 'layers', match: { type: 'ellipse', min_size: 120 }, text: 'Є кругла основа логотипа', hint: 'Вибери **Еліпс / коло** на лівій панелі і намалюй велике коло (не менше 120 пікселів), утримуючи [k]Shift[/k].' },
+			{ type: 'layers', match: { type: 'text', text: 'Колосок' }, text: 'Є назва «Колосок»', hint: 'Вибери **Текст**, клацни на аркуші і набери **Колосок** без помилок.' },
+			{ type: 'layers', match: { type: ['path', 'polygon', 'line', 'rectangle'] }, text: 'Є малюнок усередині', hint: 'Додай **Зірку**, **Полігон**, фігуру з **Бібліотеки фігур** або намалюй колосок **Пером**.' },
+			{ type: 'aligned', match: { type: ['ellipse', 'text'], min_size: 25 }, edge: 'center_x', min: 2, tolerance: 6, text: 'Коло і назва стоять по центру', hint: 'Виділи коло і текст разом і натисни **Вирівняти по центру** на верхній панелі.' },
+			{ type: 'group', members: {}, min: 3, text: 'Логотип — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
+		],
+	},
+	{
+		id: 'free-vector',
+		passport: '',
+		grade: 0,
+		editor: 'vector',
+		title: 'Вільне векторне малювання',
+		task: [
+			'Усі векторні інструменти відкриті: фігури, зірки, перо, текст, бібліотека фігур, групи і вирівнювання.',
+			'Спробуй зробити логотип чогось справжнього: шкільного гуртка, команди чи улюбленої кав\'ярні.',
+			'Малюнок зберігається в цьому браузері сам. **Зберегти** вгорі завантажує його як SVG або PNG.',
+		],
+		manifest: { tools: ALL_VECTOR_TOOLS },
+		start: { width: W, height: H, svg: blank('Малюнок') },
+		checks: [],
+		free: true,
 	},
 ];
