@@ -119,7 +119,7 @@ export function paint_ref(value, fallback) {
 
 /**
  * One layer of the snapshot from a plain description of an SVG element, made by the walk in the browser:
- *   { id, tag, name, box: {x, y, w, h}, visible, fill: paint, stroke: paint, stroke_width, text, d, groups,
+ *   { id, tag, name, box: {x, y, w, h}, visible, fill: paint, stroke: paint, stroke_width, linecap, text, d, groups,
  *     gradient: { kind: 'linear' | 'radial', colors: [first, last] } | null }
  * Colours are already `#rrggbb` (the browser reads any CSS colour).
  */
@@ -140,6 +140,7 @@ export function layer_of(el, index) {
 		fill: type === 'group' || type === 'line' ? null : fill,
 		stroke: type === 'group' ? null : el.stroke,
 		stroke_size: el.stroke === null ? 0 : el.stroke_width,
+		linecap: el.linecap ?? 'butt',
 		text: type === 'text' ? el.text : null,
 		corners: null,
 		colors: el.gradient ? el.gradient.colors : null,

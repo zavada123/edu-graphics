@@ -13,6 +13,12 @@ export const UK_FIXES = {
 		stroke_color: 'Колір контуру',
 		stroke_width: 'Товщина контуру',
 		opacity: 'Непрозорість',
+		linecap_butt: 'Кінці лінії: рівні',
+		linecap_square: 'Кінці лінії: квадратні',
+		linecap_round: 'Кінці лінії: круглі',
+		linejoin_miter: 'Кути лінії: гострі',
+		linejoin_round: 'Кути лінії: круглі',
+		linejoin_bevel: 'Кути лінії: зрізані',
 	},
 	tools: {
 		align_left: 'Вирівняти ліві краї',

@@ -82,6 +82,7 @@ export function read_drawing(root, zoom) {
 				fill: fill.color,
 				stroke: stroke.color,
 				stroke_width: Number(el.getAttribute('stroke-width') ?? 1),
+				linecap: el.getAttribute('stroke-linecap') ?? 'butt',
 				text: tag === 'text' ? el.textContent : null,
 				d: tag === 'path' ? el.getAttribute('d') : null,
 				gradient: fill.gradient,
