@@ -53,7 +53,9 @@ export function colors_ok(rules, colors) {
 /**
  * Does the layer match? Every field of `match` narrows the choice; `{}` matches every visible layer.
  *
- * match: { type: string | string[], name, fill, stroke, min_stroke, text, corners, min_size, visible, colors,
+ * `paint` is the colour of the fill or of the outline: a line drawn by hand has only an outline.
+ *
+ * match: { type: string | string[], name, fill, stroke, paint, min_stroke, text, corners, min_size, visible, colors,
  *          gradient, min_curves }
  */
 export function layer_matches(layer, match) {
@@ -65,6 +67,7 @@ export function layer_matches(layer, match) {
 	if (match.name !== undefined && layer.name !== match.name) return false;
 	if (match.fill !== undefined && !color_ok(match.fill, layer.fill)) return false;
 	if (match.stroke !== undefined && !color_ok(match.stroke, layer.stroke)) return false;
+	if (match.paint !== undefined && !color_ok(match.paint, layer.fill) && !color_ok(match.paint, layer.stroke)) return false;
 	if (match.min_stroke !== undefined && (layer.stroke === null || layer.stroke_size < match.min_stroke)) return false;
 	if (match.text !== undefined && (layer.text === null || norm(layer.text) !== norm(match.text))) return false;
 	if (match.corners !== undefined && layer.corners !== match.corners) return false;

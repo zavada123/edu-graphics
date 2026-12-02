@@ -17,7 +17,7 @@ const named = (tag, name, attrs) => {
 
 /** The drawing: layers bottom to top, the last one is where the student works. */
 const drawing = (layers) => [
-	`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`,
+	`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">`,
 	...layers.map((l) => `<g class="layer"><title>${esc(l.name)}</title>${l.shapes.join('')}</g>`),
 	'</svg>',
 ].join('');
@@ -47,6 +47,54 @@ const blank = (layer_name) => drawing([
 	{ name: 'Тло', shapes: [named('rect', 'Тло', { x: 0, y: 0, width: W, height: H, fill: '#ffffff' })] },
 	{ name: layer_name, shapes: [] },
 ]);
+
+/** Size of the sample picture at the top left of a "draw a real logo" task; the student draws to the right of it. */
+const SAMPLE = { x: 16, y: 16, w: 200, h: 230 };
+
+/**
+ * A white sheet with a sample picture to copy. The sample is an `<image>` on the background layer, so no
+ * check takes its shapes for the student's shapes.
+ */
+const with_sample = (layer_name, sample_svg) => {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="230" viewBox="0 0 200 230">`
+		+ '<rect x="1" y="1" width="198" height="228" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>'
+		+ sample_svg
+		+ '<text x="100" y="222" font-family="sans-serif" font-size="14" fill="#64748b" text-anchor="middle">Зразок</text></svg>';
+	const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+	return drawing([
+		{ name: 'Тло', shapes: [
+			named('rect', 'Тло', { x: 0, y: 0, width: W, height: H, fill: '#ffffff' }),
+			named('image', 'Зразок', { x: SAMPLE.x, y: SAMPLE.y, width: SAMPLE.w, height: SAMPLE.h, 'xlink:href': href }),
+		] },
+		{ name: layer_name, shapes: [] },
+	]);
+};
+
+const ANDROID_GREEN = '#3ddc84';
+const ANDROID_SAMPLE = [
+	`<g stroke="${ANDROID_GREEN}" stroke-width="5" stroke-linecap="round"><line x1="76" y1="40" x2="64" y2="20"/><line x1="124" y1="40" x2="136" y2="20"/></g>`,
+	`<g fill="${ANDROID_GREEN}"><path d="M 52,82 A 48,48 0 0 1 148,82 Z"/><rect x="52" y="88" width="96" height="78" rx="10"/>`,
+	'<rect x="30" y="92" width="17" height="56" rx="8"/><rect x="153" y="92" width="17" height="56" rx="8"/>',
+	'<rect x="72" y="160" width="17" height="38" rx="8"/><rect x="111" y="160" width="17" height="38" rx="8"/></g>',
+	'<circle cx="80" cy="62" r="6" fill="#fff"/><circle cx="120" cy="62" r="6" fill="#fff"/>',
+].join('');
+
+const GOPHER_BLUE = '#6ad7e5';
+const GOPHER_SKIN = '#f6d2a2';
+const GOPHER_SAMPLE = [
+	`<g fill="${GOPHER_BLUE}" stroke="#1f2937" stroke-width="3"><circle cx="54" cy="44" r="14"/><circle cx="146" cy="44" r="14"/>`,
+	'<ellipse cx="100" cy="112" rx="62" ry="80"/></g>',
+	`<g fill="${GOPHER_SKIN}" stroke="#1f2937" stroke-width="2"><ellipse cx="38" cy="130" rx="9" ry="15"/><ellipse cx="162" cy="130" rx="9" ry="15"/>`,
+	'<ellipse cx="74" cy="190" rx="16" ry="8"/><ellipse cx="126" cy="190" rx="16" ry="8"/><ellipse cx="100" cy="110" rx="17" ry="12"/></g>',
+	'<g fill="#fff" stroke="#1f2937" stroke-width="2"><circle cx="74" cy="72" r="20"/><circle cx="126" cy="72" r="20"/><rect x="94" y="120" width="12" height="10"/></g>',
+	'<g fill="#1f2937"><circle cx="80" cy="76" r="7"/><circle cx="132" cy="76" r="7"/><ellipse cx="100" cy="103" rx="8" ry="5"/></g>',
+].join('');
+
+const DEBIAN_RED = '#d70a53';
+const DEBIAN_SAMPLE = [
+	`<path d="M 112,44 C 70,30 46,70 60,104 C 74,138 124,138 134,104 C 142,78 120,60 100,66 C 82,72 80,96 96,102" fill="none" stroke="${DEBIAN_RED}" stroke-width="10" stroke-linecap="round"/>`,
+	`<text x="100" y="186" font-family="sans-serif" font-size="40" font-weight="bold" fill="${DEBIAN_RED}" text-anchor="middle">debian</text>`,
+].join('');
 
 export const vector_lessons = [
 	{
@@ -164,6 +212,86 @@ export const vector_lessons = [
 			{ type: 'layers', match: { type: ['path', 'polygon', 'line', 'rectangle'] }, text: 'Є малюнок усередині', hint: 'Додай **Зірку**, **Полігон**, фігуру з **Бібліотеки фігур** або намалюй колосок **Пером**.' },
 			{ type: 'aligned', match: { type: ['ellipse', 'text'], min_size: 25 }, edge: 'center_x', min: 2, tolerance: 6, text: 'Коло і назва стоять по центру', hint: 'Виділи коло і текст разом і натисни **Вирівняти по центру** на верхній панелі.' },
 			{ type: 'group', members: {}, min: 3, text: 'Логотип — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
+		],
+	},
+	{
+		id: 'inf6-10-android',
+		passport: 'inf6-10',
+		grade: 6,
+		editor: 'vector',
+		title: 'Робот Android',
+		task: [
+			'Зелений робот Android є на мільярдах телефонів. Google дозволяє його малювати і змінювати. Зразок ліворуч, малюй праворуч від нього, більшим.',
+			'**Голова:** намалюй велике [green]зелене[/green] коло (**Еліпс / коло**, утримуй [k]Shift[/k]). Колір обери в палітрі внизу.',
+			'**Тулуб:** намалюй [green]зелений[/green] прямокутник поверх нижньої половини кола. Голова стане півколом.',
+			'**Руки й ноги:** ще чотири вузькі [green]зелені[/green] прямокутники. Заокругли кути полем **Радіус кута** на верхній панелі.',
+			'**Очі:** два маленькі білі кола на голові. **Антени:** дві лінії (**Лінія**). Колір лінії обирай клацанням по палітрі з [k]Shift[/k], товщину — у полі товщини контуру внизу.',
+			'Виділи все ([k]Ctrl+A[/k]) і згрупуй ([k]Ctrl+G[/k]).',
+			'Робот Android відтворено або змінено з роботи, створеної і поширеної Google, за умовами ліцензії Creative Commons Attribution 3.0.',
+		],
+		manifest: { tools: ALL_VECTOR_TOOLS },
+		start: { width: W, height: H, svg: with_sample('Android', ANDROID_SAMPLE) },
+		checks: [
+			{ type: 'layers', match: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Є [green]зелена[/green] голова-коло', hint: 'Вибери **Еліпс / коло**, клацни [green]зелений[/green] у палітрі і намалюй коло не менше 80 пікселів, утримуючи [k]Shift[/k].' },
+			{ type: 'in_front', match: { type: 'rectangle', fill: 'green', min_size: 100 }, behind: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Великий тулуб лежить поверх голови', hint: 'Намалюй [green]зелений[/green] прямокутник (не менше 100 пікселів у кожен бік) після кола: новий об\'єкт лягає зверху і ховає низ голови.' },
+			{ type: 'layers', match: { type: 'rectangle', fill: 'green' }, min: 5, text: 'Є дві руки і дві ноги', hint: 'Потрібно 5 [green]зелених[/green] прямокутників: тулуб, дві руки і дві ноги.' },
+			{ type: 'in_front', match: { type: 'ellipse', fill: 'white' }, behind: { type: 'ellipse', fill: 'green', min_size: 80 }, text: 'Білі очі на голові', hint: 'Намалюй два маленькі **білі** кола на голові. Якщо їх не видно, вибери око і натисни **На передній план** ([k]Ctrl+Shift+][/k]).' },
+			{ type: 'layers', match: { type: 'ellipse', fill: 'white' }, min: 2, text: 'Очей два', hint: 'Скопіюй перше око ([k]Ctrl+C[/k], [k]Ctrl+V[/k]) і постав копію поруч.' },
+			{ type: 'layers', match: { type: 'line', stroke: 'green', min_stroke: 4 }, min: 2, text: 'Дві [green]зелені[/green] товсті антени', hint: 'Вибери **Лінія**, з [k]Shift[/k] клацни [green]зелений[/green] у палітрі (колір лінії) і постав товщину 4 або більше. Намалюй дві антени над головою.' },
+			{ type: 'group', members: {}, min: 10, text: 'Робот — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
+		],
+	},
+	{
+		id: 'inf6-10-gopher',
+		passport: 'inf6-10',
+		grade: 6,
+		editor: 'vector',
+		title: 'Ховрах Go',
+		task: [
+			'Ховрах — талісман мови програмування Go. Його художниця дозволила всім малювати його. Зразок ліворуч, малюй праворуч від нього.',
+			'**Тіло:** велике [blue]блакитне[/blue] овальне тіло (**Еліпс**). **Вуха:** два маленькі [blue]блакитні[/blue] кола. Сховай їх за тіло: **На задній план** ([k]Ctrl+Shift+[[/k]).',
+			'**Очі:** два великі білі кола і на кожному чорна зіниця.',
+			'Виділи обидва білі ока і натисни **Вирівняти по середині**: очі стануть на одну висоту.',
+			'**Морда:** світло-[orange]бежевий[/orange] овал, на ньому чорний ніс. Додай зуб, руки і ноги, як на зразку.',
+			'Виділи все ([k]Ctrl+A[/k]) і згрупуй ([k]Ctrl+G[/k]).',
+			'Ховрах Go — авторка Renée French, ліцензія Creative Commons Attribution 4.0.',
+		],
+		manifest: { tools: ALL_VECTOR_TOOLS },
+		start: { width: W, height: H, svg: with_sample('Ховрах', GOPHER_SAMPLE) },
+		checks: [
+			{ type: 'layers', match: { type: 'ellipse', fill: 'blue', min_size: 150 }, text: 'Є велике [blue]блакитне[/blue] тіло', hint: 'Вибери **Еліпс**, клацни [blue]блакитний[/blue] у палітрі і намалюй овал не менше 150 пікселів завширшки.' },
+			{ type: 'layers', match: { type: 'ellipse', fill: 'blue' }, min: 3, text: 'Є два вуха', hint: 'Додай два маленькі [blue]блакитні[/blue] кола зверху тіла.' },
+			{ type: 'layers', match: { type: 'ellipse', fill: 'white', min_size: 30 }, min: 2, text: 'Є два великі білі ока', hint: 'Намалюй два **білі** кола, кожне не менше 30 пікселів.' },
+			{ type: 'aligned', match: { type: 'ellipse', fill: 'white', min_size: 30 }, edge: 'center_y', min: 2, tolerance: 3, text: 'Очі на одній висоті', hint: 'Виділи обидва ока (клацни друге з [k]Shift[/k]) і натисни **Вирівняти по середині** на верхній панелі.' },
+			{ type: 'layers', match: { type: 'ellipse', fill: 'black' }, min: 2, text: 'Є дві чорні зіниці', hint: 'Намалюй два маленькі **чорні** кола.' },
+			{ type: 'in_front', match: { type: 'ellipse', fill: 'black' }, behind: { type: 'ellipse', fill: 'white', min_size: 30 }, text: 'Зіниці поверх очей', hint: 'Вибери зіницю і натисни **На передній план** ([k]Ctrl+Shift+][/k]).' },
+			{ type: 'layers', match: { type: 'ellipse', fill: ['orange', 'yellow', 'brown', 'pink'] }, text: 'Є [orange]бежева[/orange] морда', hint: 'Намалюй світло-[orange]бежевий[/orange] (або [yellow]жовтий[/yellow]) овал посередині тіла.' },
+			{ type: 'group', members: {}, min: 9, text: 'Ховрах — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k] (**Групувати елементи**).' },
+		],
+	},
+	{
+		id: 'inf6-10-debian',
+		passport: 'inf6-10',
+		grade: 6,
+		editor: 'vector',
+		title: 'Завиток Debian',
+		task: [
+			'Debian — одна з найстаріших версій Linux. Її логотип-завиток дозволено використовувати всім. Зразок ліворуч, малюй праворуч від нього.',
+			'Обери [red]малиновий[/red] колір: з [k]Shift[/k] клацни його в палітрі (колір лінії). Товщину лінії постав 8 або більше.',
+			'Намалюй завиток-спіраль інструментом **Олівець** (від руки) або **Перо** (тягни мишу, щоб вийшли криві). Завиток має бути не менший за 100 пікселів.',
+			'Під завитком напиши **debian** (**Текст**) тим самим кольором.',
+			'Виділи все ([k]Ctrl+A[/k]), натисни **Вирівняти по центру** і згрупуй ([k]Ctrl+G[/k]).',
+			'Логотип Debian © Software in the Public Interest, Inc., ліцензія Debian Open Use Logo License. Малюнок не означає схвалення проєктом Debian.',
+		],
+		manifest: { tools: ALL_VECTOR_TOOLS },
+		start: { width: W, height: H, svg: with_sample('Debian', DEBIAN_SAMPLE) },
+		checks: [
+			{ type: 'layers', match: { type: 'path', paint: ['red', 'pink'], min_size: 100 }, text: 'Є [red]малиновий[/red] завиток', hint: 'Намалюй спіраль **Олівцем** (від руки) або **Пером**. Колір лінії — [red]червоний[/red] або малиновий, і завиток не менший за 100 пікселів завширшки й заввишки.' },
+			{ type: 'layers', match: { type: 'text', text: 'debian' }, text: 'Є напис «debian»', hint: 'Вибери **Текст**, клацни під завитком і набери **debian**.' },
+			{ type: 'layers', match: { type: 'text', text: 'debian', paint: ['red', 'pink'] }, text: 'Напис того ж кольору', hint: 'Вибери напис і клацни [red]малиновий[/red] у палітрі.' },
+			{ type: 'above', match: { type: 'path', min_size: 100 }, over: { type: 'text', text: 'debian' }, tolerance: 10, text: 'Завиток над написом', hint: 'Перетягни напис під завиток.' },
+			{ type: 'aligned', match: { type: ['path', 'text'], min_size: 25 }, edge: 'center_x', min: 2, tolerance: 6, text: 'Завиток і напис по центру', hint: 'Виділи завиток і напис разом і натисни **Вирівняти по центру**.' },
+			{ type: 'group', members: {}, min: 2, text: 'Логотип — одна група', hint: 'Виділи все ([k]Ctrl+A[/k]) і натисни [k]Ctrl+G[/k].' },
 		],
 	},
 	{
