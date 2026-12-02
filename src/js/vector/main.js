@@ -17,6 +17,7 @@ import { clear_draft, keep_draft, load_draft } from '../edu/autosave.js';
 import { free_switch } from '../edu/free-switch.js';
 import { ALL_VECTOR_TOOLS } from './lessons.js';
 import { read_drawing } from './snapshot.js';
+import { fix_colour_dialogs, mount_eyedropper } from './eyedropper.js';
 import { SHAPE_GROUPS, UK_FIXES } from './uk.js';
 import '../edu/edu.css';
 import './vector.css';
@@ -278,6 +279,8 @@ async function start(lesson) {
 	group_keys(editor);
 	keep_multi_panel(editor);
 	fix_shape_library();
+	fix_colour_dialogs();
+	mount_eyedropper(editor);
 
 	const canvas = editor.svgCanvas;
 	// Free drawing is kept in this browser (edu/autosave.js); a lesson with a task starts from its picture.

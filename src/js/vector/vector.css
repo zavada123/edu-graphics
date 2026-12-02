@@ -78,3 +78,46 @@ body.edu-vector-page {
 #title_panel {
 	display: none !important;
 }
+
+/* The eyedropper («Піпетка») after the colours of the bottom bar. */
+.edu-pick-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 30px;
+	height: 28px;
+	margin: 0 6px;
+	padding: 0;
+	color: #eef0f3;
+	background: #353b44;
+	border: 1px solid #4b5563;
+	border-radius: 6px;
+	cursor: pointer;
+}
+.edu-pick-btn:hover {
+	background: #4b5563;
+}
+.edu-pick-btn[aria-pressed="true"] {
+	color: #fff;
+	background: #2563eb;
+	border-color: #2563eb;
+}
+.edu-pick-btn:focus-visible {
+	outline: 2px solid #93c5fd;
+	outline-offset: 2px;
+}
+body.edu-picking #workarea,
+body.edu-picking #workarea * {
+	cursor: crosshair !important;
+}
+.edu-pick-preview {
+	position: fixed;
+	z-index: 2000;
+	width: 28px;
+	height: 28px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px #1f2937, 0 2px 6px rgba(0, 0, 0, 0.4);
+	pointer-events: none;
+}
