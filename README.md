@@ -6,7 +6,15 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/zavada123/edu-graphics/actions/workflows/pages.yml"><img alt="Build and deploy" src="https://github.com/zavada123/edu-graphics/actions/workflows/pages.yml/badge.svg?branch=main"></a>
+  <a href="https://zavada123.github.io/edu-graphics/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-2ea44f?logo=githubpages&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-f7df1e?logo=javascript&logoColor=black">
+</p>
+
+<p align="center">
   <a href="https://zavada123.github.io/edu-graphics/"><b>Live demo</b></a> ·
+  <a href="https://eduprostir.com/graphics"><b>On EduProstir</b></a> ·
   <a href="#lessons">Lessons</a> ·
   <a href="#vector-mode">Vector mode</a> ·
   <a href="#lesson-manifest">Lesson manifest</a> ·
@@ -15,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="edu-graphics: a house to colour with the paint bucket, the task card on the right" width="800">
+  <a href="https://zavada123.github.io/edu-graphics/"><img src="docs/screenshot.png" alt="edu-graphics: a house to colour with the paint bucket, the task card on the right" width="800"></a>
 </p>
 
 ## Why
