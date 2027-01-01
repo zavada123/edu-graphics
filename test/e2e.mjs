@@ -240,6 +240,92 @@ lesson('inf6-11-fence', async () => {
 	await page.click('#tool_align_distrib_horiz');
 });
 
+// ── Animation (grade 7): «Монтажний стіл» ──────────────────────────
+
+const strip = async (cmd) => {
+	await page.click(`.edu-tl-bar [data-cmd="${cmd}"]`);
+	await page.waitForTimeout(250);
+};
+const frame_ids = () => page.evaluate(() => [...document.querySelectorAll('.edu-tl-frames [data-frame]')].map((b) => Number(b.dataset.frame)));
+const pick_frame = async (name) => {
+	const id = await page.evaluate((n) => window.AppConfig.layers.find((l) => l.name === n).id, name);
+	await page.click(`.edu-tl-frames [data-frame="${id}"]`);
+	await page.waitForTimeout(200);
+};
+const set_field = async (selector, value) => {
+	await page.fill(selector, String(value));
+	await page.locator(selector).dispatchEvent('change');
+};
+/** «Файл» → «Експортувати як зображення…» as GIF; waits for the file. */
+const export_gif = async (delay) => {
+	await page.click('#main_menu_0_0');
+	await page.click('text=Експортувати як зображення');
+	assert.match(await page.locator('input[name="type"]:checked').inputValue(), /^GIF/, 'GIF is offered first in an animation lesson');
+	if (delay !== undefined) await page.fill('#pop_data_delay', String(delay));
+	const download = page.waitForEvent('download');
+	await page.click('[data-id="popup_ok"]');
+	assert.match((await download).suggestedFilename(), /\.gif$/);
+};
+
+lesson('inf7-20-ball-drop', async () => {
+	for (let i = 1; i <= 4; i++) {
+		await strip('copy');
+		await drag(await at(400, 70 + 60 * (i - 1)), await at(400, 70 + 60 * i));
+	}
+	assert.equal((await frame_ids()).length, 5);
+	await strip('play');
+	await page.waitForTimeout(500);
+	await strip('play');
+});
+
+lesson('inf7-20-banner', async () => {
+	await pick_frame('Кадр 2');
+	await strip('earlier');
+	await pick_frame('Кадр 4');
+	await strip('earlier');
+	await export_gif(200);
+	await choose('why', 0);
+});
+
+lesson('inf7-20-keyframes', async () => {
+	await pick_frame('Кадр 1');
+	await set_field('.edu-tl-tween', 4);
+	await strip('tween');
+	assert.equal((await frame_ids()).length, 6);
+	await choose('keys', 0);
+});
+
+lesson('inf7-21-ball-roll', async () => {
+	await strip('onion');
+	await page.mouse.move(...(await at(400, 100)));
+	for (let i = 1; i <= 5; i++) {
+		await strip('copy');
+		for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowRight');
+	}
+	await set_field('.edu-tl-fps', 8);
+});
+
+lesson('inf7-21-balloon', async () => {
+	for (let i = 1; i <= 4; i++) {
+		await strip('copy');
+		const l = await page.evaluate(() => ({ ...window.AppConfig.layer, link: null }));
+		await drag(await at(l.x + l.width / 2, l.y + l.height / 2), await at(l.x + l.width / 2, l.y + l.height / 2 - 50));
+		// The corner marker stands a few pixels outside the box.
+		const [hx, hy] = await at(l.x + l.width, l.y + l.height - 50);
+		await drag([hx + 5, hy + 5], [hx - 14, hy - 16]);
+	}
+	await export_gif();
+});
+
+lesson('inf7-22-day-night', async () => {
+	await pick_frame('Кадр 1');
+	await set_field('.edu-tl-tween', 5);
+	await strip('tween');
+	assert.equal((await frame_ids()).length, 7);
+	await export_gif();
+	await choose('points', 0);
+});
+
 // ── Run ─────────────────────────────────────────────────────────────
 let failed = 0;
 for (const [id, steps] of Object.entries(lessons).filter(([id]) => !process.env.ONLY || process.env.ONLY.split(",").includes(id))) {

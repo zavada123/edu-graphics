@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>A photo-editor trainer for computer science lessons: layers, brushes, fill, shapes, text and self-checking tasks.</b><br>
-  Built on <a href="https://github.com/viliusle/miniPaint">miniPaint</a> (MIT). Made for grade 6 of the Ukrainian school curriculum.
+  Built on <a href="https://github.com/viliusle/miniPaint">miniPaint</a> (MIT). Made for grades 6 and 7 of the Ukrainian school curriculum.
 </p>
 
 <p align="center">
@@ -39,6 +39,7 @@ The student-facing interface is in Ukrainian. It was built for [EduProstir](http
 - **Closed tools stay closed**: a lesson opens some tools; the others are grey («Цей інструмент знадобиться пізніше») or not shown. The same rule guards the tool bar, the menu, the keyboard, the shape picker, drag and drop and paste. The original single-letter keys of miniPaint and internet features (image search, open URL) are off.
 - **Self-checking tasks**: conditions on layers (type, fill and outline colour, gradient colours, text, order, position, alignment, spacing), on Bézier curves (length and bend), on pixels (a share of a colour in an area, where a colour spot is), on the canvas size, on the zoom, on the tools used, on the saved file format, and questions with a choice of answers on the task card. Colours are checked by family («any green»), so every correct drawing passes.
 - **Full screen** from the task card. In full screen the browser lets the trainer have Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+J (Keyboard Lock in Chrome and Edge); in a window the browser keeps some of them.
+- **Frame animation** (grade 7): «Монтажний стіл» under the picture, see [Animation](#animation).
 - **Vector mode** on [SVG-Edit](https://github.com/SVG-Edit/svgedit) (MIT) for the vector topics: groups, path nodes and curves, align and distribute, gradients on shapes. Same task card, checks and messages; see [Vector mode](#vector-mode).
 - **Ukrainian interface** and a calm graphite look with the EduProstir blue accent. No logos or icons of commercial editors.
 
@@ -65,9 +66,42 @@ The student-facing interface is in Ukrainian. It was built for [EduProstir](http
 | `inf6-10-drop` | inf6-10 | Vector: path nodes, curved segments, a drop out of a triangle |
 | `inf6-11-snowman` | inf6-11 | Vector: align three balls, group them (Ctrl+G), move the group |
 | `inf6-11-fence` | inf6-11 | Vector: align the bottoms and distribute five planks with buttons |
+| `inf7-20-ball-drop` | inf7-20 | Animation: frame by frame, the ball falls lower in each frame; play it |
+| `inf7-20-banner` | inf7-20 | Animation: put the mixed frames of a banner in order, save a GIF with a 200 ms delay that loops without end |
+| `inf7-20-keyframes` | inf7-20 | Animation: two key frames, the program builds 4 in-between frames (position, size, colour) |
+| `inf7-21-ball-roll` | inf7-21 | Animation: the onion skin helps to move the ball by equal steps; 8 frames per second |
+| `inf7-21-balloon` | inf7-21 | Animation: a balloon flies away, higher and smaller in each frame; save a GIF |
+| `inf7-22-day-night` | inf7-22 | Animation: a transition of two pictures (day → night), as Transition in FotoMorph; save a GIF |
 | `free` | | Free drawing, every tool open |
 
 Open a lesson with `?lesson=<id>`, for example [`?lesson=inf6-09-house-fill`](https://zavada123.github.io/edu-graphics/?lesson=inf6-09-house-fill). A vector lesson opened on `index.html` moves to `vector.html` by itself (and back), so one address works for every lesson.
+
+## Animation
+
+A lesson with `animation` in its manifest gets «Монтажний стіл», the frame strip of [`timeline.js`](src/js/edu/timeline.js), under the picture. It teaches the ideas of the textbook (Krita, ezgif, FotoMorph) in a form a browser can run:
+
+- Every layer is a frame; the bottom layer is the first frame. Layers named in `animation.background` are drawn under every frame. The editor shows the background and the active frame only.
+- «⧉ Кадр-копія» adds the next frame as a copy of this one; «◀ Раніше» and «Пізніше ▶» change the order; «✕ Видалити кадр».
+- «Калька» (onion skin): the frame before is seen in red and the frame after in green, as in Krita.
+- «▶ Переглянути» plays the frames; «Частота» sets the frames per second.
+- «Проміжні кадри» (with `animation.tween`): the program builds frames between the active frame and the next one. Two shapes of the same kind move, grow, turn and change colour smoothly; anything else becomes a cross-fade.
+- «Експортувати як зображення…» offers GIF first. The GIF has every frame on the background, the delay of «Частота» (the student can change it) and the number of loops (0 is «без кінця»). The GIF encoder's worker is built into the bundle, so the export works from any folder.
+
+```js
+animation: { background: ['Тло'], fps: 5, onion: true, tween: false }
+```
+
+Checks of the animation lessons (`snapshot.animation` has the frame rate and the frames, first frame first):
+
+| `type` | Passes when |
+|---|---|
+| `frames` | The number of frames is within `min`..`max` |
+| `frames_path` | From frame to frame, `measure` (`x` or `y` of the centre, or `size`) goes in `direction` (1 or -1) by at least `min_step`; with `even`, the steps differ by at most 2 × `even` |
+| `keyframes` | The start layers `first` and `last` are still the first and the last frame, with at least `min_between` frames between them |
+| `gif` | The last saved file is a GIF with at least `min_frames` frames, and (optional) a delay within `delay: [min, max]` ms and `repeat` loops |
+| `fps` | The frame rate of the strip is `value` |
+
+`used` with `kind: 'animation'` checks the steps of the strip: `copy`, `onion`, `play`, `tween`.
 
 ## Vector mode
 

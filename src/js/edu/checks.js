@@ -14,13 +14,16 @@
  *     journal: [{ kind, name, format }],    // tools used, commands run, files saved
  *     image: { width, height, data } | null,// the flattened picture, RGBA
  *     zoom: { now, max },                   // the zoom now and the biggest one since the start (1 is 100 %)
- *     answers: { [question id]: option index }
+ *     answers: { [question id]: option index },
+ *     animation: { fps, frames: [...] } | null // lessons with «Монтажний стіл»: the frame rate and the frames
+ *                                          // (plain layers without the background), first frame first
  *   }
  *
  * Every check has `text` (the line the student reads) and `hint` (shown while the condition is not met).
  */
 
 import { color_family, family_of_rgb } from './colors.js';
+import { measure_of, steady_path } from './animation.js';
 
 /** Layer types the editor draws as vector shapes: they keep fill and outline as settings. */
 export const SHAPE_TYPES = ['rectangle', 'ellipse', 'star', 'polygon', 'triangle', 'right_triangle', 'romb', 'parallelogram',
@@ -166,9 +169,49 @@ export function curve_shape(curve) {
 	};
 }
 
+/** Frames of a lesson with «Монтажний стіл», first frame first; no frames in other lessons. */
+const frames_in = (snapshot) => (snapshot.animation ? snapshot.animation.frames : []);
+
+/** Checks of frame animation (animation.js). */
+function evaluate_frames(check, snapshot) {
+	const frames = frames_in(snapshot);
+	switch (check.type) {
+		case 'frames':
+			return frames.length >= (check.min ?? 1) && (check.max === undefined || frames.length <= check.max);
+		case 'frames_path': {
+			// The thing in the frames goes one way from frame to frame: `measure` is x or y of its centre or its size.
+			if (frames.length < (check.min ?? 2)) return false;
+			const values = frames.map((f) => measure_of(box_of(f), check.measure));
+			return steady_path(values, { direction: check.direction ?? 1, min_step: check.min_step ?? 1, even: check.even });
+		}
+		case 'keyframes': {
+			// The two key frames of the start are still the first and the last frame, with frames between them.
+			const id_of = (name) => (snapshot.start.layers.find((l) => l.name === name) ?? { id: null }).id;
+			if (frames.length < 2) return false;
+			return frames[0].id === id_of(check.first) && frames[frames.length - 1].id === id_of(check.last)
+				&& frames.length - 2 >= (check.min_between ?? 1);
+		}
+		case 'gif': {
+			// The last saved file is a GIF with the asked delay, loops and number of frames.
+			const saves = snapshot.journal.filter((e) => e.kind === 'save');
+			const last = saves[saves.length - 1];
+			if (last === undefined || last.format !== 'GIF') return false;
+			if (check.delay !== undefined && !(last.delay >= check.delay[0] && last.delay <= check.delay[1])) return false;
+			if (check.repeat !== undefined && last.repeat !== check.repeat) return false;
+			return last.frames >= (check.min_frames ?? 2);
+		}
+		case 'fps':
+			return snapshot.animation !== null && snapshot.animation !== undefined && snapshot.animation.fps === check.value;
+		default:
+			return null;
+	}
+}
+
 const whole = (snapshot) => ({ x: 0, y: 0, w: snapshot.width, h: snapshot.height });
 
 function evaluate(check, snapshot) {
+	const frames = evaluate_frames(check, snapshot);
+	if (frames !== null) return frames;
 	switch (check.type) {
 		case 'layers': {
 			const n = find(snapshot, check.match).length;

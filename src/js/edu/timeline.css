@@ -1,0 +1,144 @@
+/* EduProstir: «Монтажний стіл» of the animation lessons (timeline.js), under the picture. */
+
+.middle_area.edu-has-timeline .main_wrapper {
+	bottom: var(--edu-timeline-height, 150px);
+}
+
+.edu-timeline {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: var(--edu-timeline-height, 150px);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 6px 10px;
+	border-top: 1px solid var(--border-color);
+	background: var(--section-background-color);
+	color: var(--text-color);
+	z-index: 3;
+	font-size: 13px;
+}
+
+.edu-tl-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.edu-tl-title {
+	font-weight: 700;
+}
+
+.edu-tl-count,
+.edu-tl-ms {
+	color: var(--text-color-muted);
+}
+
+.edu-tl-sep {
+	width: 1px;
+	height: 20px;
+	background: var(--border-color);
+}
+
+.edu-tl-bar button {
+	min-height: 28px;
+	padding: 3px 10px;
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+	background: var(--button-background-color);
+	color: var(--text-color);
+	font: inherit;
+	cursor: pointer;
+}
+
+.edu-tl-bar button:hover {
+	background: var(--button-background-color-hover);
+}
+
+.edu-tl-bar button[aria-pressed="true"] {
+	background: var(--edu-accent, #2563eb);
+	border-color: var(--edu-accent, #2563eb);
+	color: #ffffff;
+}
+
+.edu-tl-bar button:focus-visible,
+.edu-tl-frame:focus-visible {
+	outline: 2px solid var(--edu-accent, #2563eb);
+	outline-offset: 2px;
+}
+
+.edu-tl-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.edu-tl-field input {
+	width: 52px;
+	padding: 3px 4px;
+	border: 1px solid var(--input-border-color);
+	border-radius: 4px;
+	background: var(--input-background-color);
+	color: var(--input-text-color);
+	font: inherit;
+}
+
+.edu-tl-frames {
+	display: flex;
+	gap: 6px;
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 0 0 4px;
+	list-style: none;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+.edu-tl-frame {
+	position: relative;
+	display: flex;
+	height: 100%;
+	padding: 2px;
+	border: 2px solid var(--border-color);
+	border-radius: 6px;
+	background: var(--area-background-color);
+	cursor: pointer;
+}
+
+.edu-tl-frame canvas {
+	height: 100%;
+	width: auto;
+	border-radius: 3px;
+}
+
+.edu-tl-frame.is-active {
+	border-color: var(--edu-accent, #2563eb);
+}
+
+.edu-tl-frame span {
+	position: absolute;
+	left: 4px;
+	top: 4px;
+	min-width: 18px;
+	padding: 0 4px;
+	border-radius: 9px;
+	background: rgba(0, 0, 0, 0.65);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: center;
+}
+
+@media screen and (max-width: 700px) {
+	.edu-timeline {
+		--edu-timeline-height: 190px;
+	}
+	.middle_area.edu-has-timeline .main_wrapper {
+		bottom: 190px;
+	}
+}

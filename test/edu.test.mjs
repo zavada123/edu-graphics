@@ -242,7 +242,8 @@ test('menu shortcuts, native keys, passes and blocks', () => {
 
 // ── Lessons ─────────────────────────────────────────────────────────
 
-const CHECK_TYPES = ['layers', 'recolored', 'in_front', 'above', 'inside', 'aligned', 'spaced', 'canvas', 'pixels', 'pixels_center', 'used', 'saved', 'curve', 'zoom', 'answer'];
+const CHECK_TYPES = ['layers', 'recolored', 'in_front', 'above', 'inside', 'aligned', 'spaced', 'canvas', 'pixels', 'pixels_center', 'used', 'saved', 'curve', 'zoom', 'answer',
+	'frames', 'frames_path', 'keyframes', 'gif', 'fps'];
 
 test('every lesson is complete and consistent', () => {
 	const ids = new Set();
@@ -434,5 +435,6 @@ test('the catalog: both editors by passport, free drawing last, the page of each
 	assert.equal(page_of(catalog.find((l) => l.id === 'inf6-11-snowman')), 'vector.html');
 	assert.equal(page_of(catalog.find((l) => l.id === 'inf6-09-flowerbed')), 'index.html');
 	assert.equal(next_of(catalog.find((l) => l.id === 'inf6-10-rainbow')).id, 'inf6-10-ball', 'the raster lessons lead into the vector ones');
-	assert.equal(next_of(catalog.find((l) => l.id === 'inf6-11-fence')), undefined, 'free drawing is not a next task');
+	assert.equal(next_of(catalog.find((l) => l.id === 'inf6-11-fence')).id, 'inf7-20-ball-drop', 'grade 6 leads into the animation of grade 7');
+	assert.equal(next_of(catalog.find((l) => l.id === 'inf7-22-day-night')), undefined, 'free drawing is not a next task');
 });
