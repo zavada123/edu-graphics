@@ -4,6 +4,8 @@
  * conditions to check (checks.js).
  */
 
+import { animation_lessons } from './lessons-animation.js';
+
 const W = 800;
 const H = 500;
 
@@ -399,6 +401,7 @@ export const lessons = [
 			{ type: 'above', match: { type: 'text', text: 'Ярмарок добра' }, over: { type: 'star' }, tolerance: 5, text: 'Напис вище за квіточки', hint: 'Перетягни напис інструментом **Переміщення** ([k]V[/k]) у верхню частину аркуша.' },
 		],
 	},
+	...animation_lessons,
 	{
 		id: 'free',
 		passport: '',

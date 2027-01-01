@@ -30,6 +30,8 @@ import { follow_raster_history, mount_topbar, raster_history } from './topbar.js
 import { Policy, STATES, TOOLS, LATER_HINT } from './policy.js';
 import { build_document, paint_on_canvas } from './scene.js';
 import { plain_layers } from './snapshot.js';
+import { mount_timeline } from './timeline.js';
+import { gif_source } from './gif.js';
 import './edu.css';
 import './layers.css';
 
@@ -44,6 +46,8 @@ let start_layers = [];
 /** The biggest zoom since the start of the task (1 is 100 %), and the zoom being drawn now. */
 let max_zoom = 1;
 let zooming = Promise.resolve();
+/** «Монтажний стіл» of an animation lesson (timeline.js), or null. */
+let timeline = null;
 
 /**
  * Runs before the editor builds its interface.
@@ -76,6 +80,14 @@ export function prepare() {
 	const bar = config.TOOLS.filter((t) => t.visible !== false && policy.can_use_tool(t.name));
 	const first_tool = bar.find((t) => t.name === (lesson.manifest.tools ?? [])[0]) ?? bar.find((t) => t.name === 'select') ?? bar[0];
 	Helper.setCookie('active_tool', first_tool ? first_tool.name : 'select');
+
+	// Animation: the move tool moves the frame on the strip, not the layer under the mouse (other frames are hidden),
+	// and «Експортувати як зображення…» offers GIF first.
+	if (lesson.animation) {
+		const select = config.TOOLS.find((t) => t.name === 'select');
+		if (select) select.attributes.auto_select = false;
+		Helper.setCookie('save_default', 'GIF');
+	}
 
 	// The gradient goes to a solid second colour (miniPaint starts with it transparent, which puzzles children).
 	const gradient = config.TOOLS.find((t) => t.name === 'gradient');
@@ -126,6 +138,13 @@ export async function start() {
 			window.location.assign(page_of(catalog_lesson(id) ?? lesson) + '?' + params.toString());
 		},
 	});
+	// The strip takes its room before the picture is fitted to the work area.
+	if (lesson.animation) {
+		timeline = mount_timeline(document.getElementById('middle_area'), {
+			settings: lesson.animation,
+			note: (name) => journal.push({ kind: 'animation', name }),
+		});
+	}
 	// Free drawing is kept in this browser; «Почати спочатку» starts a clean sheet.
 	const draft_key = 'raster:' + lesson.id;
 	const topbar = mount_topbar(document.querySelector('.submenu'), {
@@ -138,9 +157,11 @@ export async function start() {
 	});
 	const draft = lesson.free ? await load_draft(draft_key) : null;
 	await load_start(draft);
+	if (timeline) timeline.attach();
 	const save_draft = lesson.free ? keep_draft(draft_key, () => app.GUI.modules['file/save'].export_as_json()) : () => {};
 	follow_raster_history(app.State, () => {
 		topbar.refresh();
+		if (timeline) timeline.refresh();
 		save_draft();
 	});
 	topbar.refresh();
@@ -213,7 +234,13 @@ function keep_journal() {
 	const save_action = proto.save_action;
 	proto.save_action = function (response, ...rest) {
 		const format = String(response && response.type ? response.type : '').split(/[\s-]/)[0].toUpperCase();
-		journal.push({ kind: 'save', format });
+		if (format === 'GIF') {
+			// The delay of a frame (ms), how many times the GIF plays (0 is «без кінця») and how many frames it has.
+			const frames = gif_source() ? gif_source().frames().length : config.layers.filter((l) => l.visible !== false).length;
+			journal.push({ kind: 'save', format, delay: Number(response.delay), repeat: Math.max(0, Math.round(Number(response.repeat)) || 0), frames });
+		} else {
+			journal.push({ kind: 'save', format });
+		}
 		return save_action.call(this, response, ...rest);
 	};
 }
@@ -334,15 +361,17 @@ export async function snapshot() {
 	// A fill still saving its image would be missing from the picture (tools/fill.js).
 	const fill = app.GUI.GUI_tools.tools_modules.fill;
 	if (fill && fill.object && fill.object.done) await fill.object.done;
+	const layers = plain_layers(config.layers);
 	return {
 		width: config.WIDTH,
 		height: config.HEIGHT,
-		layers: plain_layers(config.layers),
+		layers,
 		start: { layers: start_layers },
 		journal: [...journal],
 		image: flatten(),
 		zoom: { now: config.ZOOM, max: Math.max(max_zoom, config.ZOOM) },
 		answers: panel_answers(),
+		animation: timeline ? timeline.snapshot(layers) : null,
 	};
 }
 

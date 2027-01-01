@@ -9,7 +9,7 @@
  *     { kind: 'shape', type: 'ellipse', name: 'Сонце', x, y, w, h, fill: '#facc15', stroke: null, stroke_size: 0 },
  *     { kind: 'text', name: 'Напис', x, y, text: 'Ярмарок', size: 40, fill: '#1f2937', stroke: null },
  *     { kind: 'image', name: 'Малюнок', draw: (ctx, width, height) => { ... } },  // drawn in the browser
- *   ]
+ *   ]                                          // `locked: true` on a layer locks it (lock.js)
  * }
  */
 
@@ -74,14 +74,15 @@ export function build_document(start, paint) {
 	const data = [];
 	start.layers.forEach((spec, i) => {
 		const id = i + 1;
+		const locked = spec.locked === true ? { locked: true } : {};
 		switch (spec.kind) {
 			case 'fill':
 			case 'image':
-				layers.push(base_layer(id, spec.name, 'image', { width: start.width, height: start.height, width_original: start.width, height_original: start.height }));
+				layers.push(base_layer(id, spec.name, 'image', { width: start.width, height: start.height, width_original: start.width, height_original: start.height, ...locked }));
 				data.push({ id, data: paint(spec, start.width, start.height) });
 				break;
 			case 'shape':
-				layers.push(base_layer(id, spec.name, spec.type, { x: spec.x, y: spec.y, width: spec.w, height: spec.h, params: shape_params(spec) }));
+				layers.push(base_layer(id, spec.name, spec.type, { x: spec.x, y: spec.y, width: spec.w, height: spec.h, params: shape_params(spec), ...locked }));
 				break;
 			case 'text':
 				layers.push(base_layer(id, spec.name, 'text', {

@@ -1,5 +1,7 @@
 import app from './../../app.js';
 import { get_file_name } from './../../edu/guard.js';
+import { gif_source, gif_worker_url } from './../../edu/gif.js';
+import { gif_repeat } from './../../edu/animation.js';
 import config from './../../config.js';
 import Base_layers_class from './../../core/base-layers.js';
 import Helper_class from './../../libs/helpers.js';
@@ -150,7 +152,9 @@ class File_save_class {
 				{title: "Resolution:",  value: resolution},
 				{name: "calc_size", title: "Show file size:", value: calc_size_value},
 				{name: "layers", title: "Save layers:", values: save_layers_types},
-				{name: "delay", title: "Gif delay:", value: 400},
+				// EduProstir: the delay of «Монтажний стіл» and the loops of the GIF (0 is «без кінця»).
+				{name: "delay", title: "Gif delay:", value: gif_source() ? gif_source().delay() : 400},
+				{name: "repeat", title: "Gif loops:", value: 0},
 			],
 			on_change: function (params, canvas_preview, w, h) {
 				_this.save_dialog_onchange(true);
@@ -274,10 +278,14 @@ class File_save_class {
 		else
 			document.getElementById('popup-tr-quality').style.display = 'none';
 
-		if (type == 'GIF')
+		if (type == 'GIF') {
 			document.getElementById('popup-tr-delay').style.display = '';
-		else
+			document.getElementById('popup-tr-repeat').style.display = '';
+		}
+		else {
 			document.getElementById('popup-tr-delay').style.display = 'none';
+			document.getElementById('popup-tr-repeat').style.display = 'none';
+		}
 
 		if (type == 'JSON' || type == 'GIF')
 			document.getElementById('popup-tr-layers').style.display = 'none';
@@ -596,19 +604,31 @@ class File_save_class {
 			var gif_settings = {
 				workers: cores,
 				quality: 10, //1-30, lower is better
-				repeat: 0,
+				// EduProstir: the loops of the dialog, and the worker from the bundle (the trainer runs from any folder).
+				repeat: gif_repeat(user_response.repeat),
 				width: config.WIDTH,
 				height: config.HEIGHT,
 				dither: 'FloydSteinberg-serpentine',
-				workerScript: './src/js/libs/gifjs/gif.worker.js',
+				workerScript: gif_worker_url(),
 			};
 			if (config.TRANSPARENCY == true) {
 				gif_settings.transparent = 'rgba(0,0,0,0)';
 			}
 			var gif = new GIF(gif_settings);
 
+			// EduProstir: a lesson with «Монтажний стіл» gives its frames, each with the background under it.
+			if (gif_source()) {
+				for (const draw of gif_source().frames()) {
+					ctx.clearRect(0, 0, config.WIDTH, config.HEIGHT);
+					if (config.TRANSPARENCY == false) {
+						this.fillCanvasBackground(ctx, '#ffffff');
+					}
+					draw(ctx);
+					gif.addFrame(ctx, {copy: true, delay: delay});
+				}
+			}
 			//add frames
-			for (var i = 0; i < config.layers.length; i++) {
+			for (var i = 0; i < config.layers.length && !gif_source(); i++) {
 				if (config.layers[i].visible == false)
 					continue;
 

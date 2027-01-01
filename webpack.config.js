@@ -30,8 +30,14 @@ module.exports = {
 					}
 				]
 			},
+			// EduProstir: `import text from './file.js?raw'` gives the file as a string (the worker of the GIF encoder).
+			{
+				resourceQuery: /raw/,
+				type: 'asset/source'
+			},
 			{
 				test: /\.js$/,
+				resourceQuery: { not: [/raw/] },
 				exclude: /(node_modules|bower_components)/,
 				use: ['babel-loader']
 			},
